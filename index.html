@@ -21,10 +21,13 @@
 <main>
   <section class="step">
     <h2><span class="step-n">1</span>Промт для ИИ</h2>
-    <p class="hint">Настройте тест, скопируйте промт и вставьте его в чат с ИИ (DeepSeek, Gemini, ChatGPT…).</p>
+    <p class="hint">Напишите тему, скопируйте промт и вставьте его в чат с ИИ (DeepSeek, Gemini, ChatGPT…).</p>
+    <label class="topic">Тема, класс или экзамен, что уже пройдено
+      <textarea id="topic" rows="2" placeholder="Тема, класс или курс, зачем тест"></textarea></label>
+    <div class="row"><button class="primary" id="copyPrompt">Скопировать промт</button><span class="status" id="promptStatus"></span></div>
+    <!-- settings apart from the topic: open on a wide screen, folded on a phone (js/launcher.js) -->
+    <details class="settings" id="settings"><summary>Настройки <span class="set-sum" id="setSum"></span></summary>
     <div class="grid">
-      <label class="wide">Тема, класс или экзамен, что уже пройдено
-        <textarea id="topic" rows="2" placeholder="Тема, класс или курс, зачем тест"></textarea></label>
       <fieldset class="levels wide" id="level"><legend>Уровень</legend>
         <label class="lv"><input type="radio" name="level" value="базовый"><span class="comb" aria-hidden="true"><i></i><i class="e"></i><i class="e"></i></span>базовый</label>
         <label class="lv"><input type="radio" name="level" value="экзамен" checked><span class="comb" aria-hidden="true"><i></i><i></i><i class="e"></i></span>экзамен</label>
@@ -49,7 +52,7 @@
         <option value="лёгкая рамка" selected>лёгкая рамка</option>
         <option value="сквозной">сквозной</option></select></label>
     </div>
-    <div class="row"><button class="primary" id="copyPrompt">Скопировать промт</button><span class="status" id="promptStatus"></span></div>
+    </details>
   </section>
 
   <section class="step">

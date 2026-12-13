@@ -157,12 +157,22 @@ function levelHint() {
   $('levelHint').textContent = `${v[0].toUpperCase()}${v.slice(1)}: ${LEVELS[v]}`;
 }
 
+// one line under «Настройки» so the folded block still says what the prompt will ask for
+function settingsSummary() {
+  const o = settings(), sub = $('subject').selectedOptions[0]?.textContent || '';
+  $('setSum').textContent = `${o.level} · ${o.subject === 'any' ? 'любой предмет' : sub} · ${o.pages} стр. · ${o.tasks} заданий`;
+}
+
 if (typeof document !== 'undefined' && $('copyPrompt')) {
   $('copyPrompt').addEventListener('click', copyPrompt);
   // fetched ahead: Safari copies only inside the tap itself, not after an await on the network
   fetch(PROMPT_FILE).then(r => (r.ok ? r.text() : null)).then(t => { if (t !== null && promptText === null) promptText = t; }).catch(() => {});
   $('import').addEventListener('click', importReply);
   $('level').addEventListener('change', levelHint);
+  $('settings').open = matchMedia('(min-width: 700px)').matches; // a phone starts with the topic only
+  $('settings').addEventListener('change', settingsSummary);
+  $('settings').addEventListener('input', settingsSummary);
+  settingsSummary();
   $('topic').addEventListener('input', () => { if (!$('name').dataset.touched) $('name').value = slug($('topic').value); });
   $('name').addEventListener('input', () => { $('name').dataset.touched = '1'; });
   levelHint();
