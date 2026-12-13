@@ -1,7 +1,7 @@
 """Turn a chat AI's reply (made with PROMPT_CHAT.md) into a package + key (keys inline in tasks, or a separate key block),
 validate it and log the defects.
 
-    python tools/import_chat.py reply.txt --as deepseek-bio --model DeepSeek --topic "Фотосинтез" [--overwrite]
+    python tools/import_chat.py reply.txt --as deepseek-bio --model DeepSeek --topic "Фотосинтез" [--overwrite] [--assets dir]
 
 Writes packages/<as>/test.json, keys/<as>.key.json, prints errors/warnings and the shell link,
 appends one line to results/chat-trials.md (model, topic, json ok, errors, warnings, tasks).
@@ -14,6 +14,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 
@@ -88,14 +89,14 @@ def log_row(name, model, topic, r, root=ROOT):
                 f'{r["tasks"] if r["tasks"] is not None else "—"} | {len(r["errors"])} | {len(r["warnings"])} |  |\n')
 
 
-def import_reply(text, name, model='?', topic='?', overwrite=False, log=True, root=ROOT):
+def import_reply(text, name, model='?', topic='?', overwrite=False, log=True, root=ROOT, assets=None):
     """-> {ok, json_ok, exists, errors, warnings, tasks, link}. Never returns key contents."""
     notes = []
     test, key, bad = parse(text, notes) if ID_RE.match(name or '') else (None, None, [])
-    return store(test, key, name, model, topic, overwrite, log, root, bad, notes)
+    return store(test, key, name, model, topic, overwrite, log, root, bad, notes, assets)
 
 
-def store(test, key, name, model='?', topic='?', overwrite=False, log=True, root=ROOT, bad=(), notes=()):
+def store(test, key, name, model='?', topic='?', overwrite=False, log=True, root=ROOT, bad=(), notes=(), assets=None):
     """Write an already parsed test + key as packages/<name> and keys/<name>.key.json, then validate.
     The launcher parses in the browser (js/importer.js) and posts the result here (POST /api/store)."""
     r = {'ok': False, 'json_ok': False, 'exists': False, 'errors': [], 'warnings': [], 'tasks': None, 'link': None}
@@ -113,6 +114,8 @@ def store(test, key, name, model='?', topic='?', overwrite=False, log=True, root
         r['json_ok'] = not bad
         test['id'] = key['test_id'] = name
         pkg.mkdir(parents=True, exist_ok=True)
+        if assets:  # an agent's own pictures / PDF / video, referenced as assets/<file> in the test
+            shutil.copytree(assets, pkg / 'assets', dirs_exist_ok=True)
         (pkg / 'test.json').write_text(json.dumps(test, ensure_ascii=False, indent=2), encoding='utf-8')
         kp = root / 'keys' / f'{name}.key.json'
         kp.parent.mkdir(exist_ok=True)
@@ -139,8 +142,9 @@ def main():
     ap.add_argument('--model', default='?')
     ap.add_argument('--topic', default='?')
     ap.add_argument('--overwrite', action='store_true')
+    ap.add_argument('--assets', help='папка с картинками, PDF, видео: копируется в packages/<id>/assets')
     a = ap.parse_args()
-    r = import_reply(pathlib.Path(a.reply).read_text(encoding='utf-8'), a.name, a.model, a.topic, a.overwrite)
+    r = import_reply(pathlib.Path(a.reply).read_text(encoding='utf-8'), a.name, a.model, a.topic, a.overwrite, assets=a.assets)
     for e in r['errors']:
         print('✗', e)
     for w in r['warnings']:

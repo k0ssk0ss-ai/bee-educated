@@ -101,6 +101,16 @@ class Parity(unittest.TestCase):
         r['key'] = json.loads(kp.read_text(encoding='utf-8')) if kp.exists() else None
         return r
 
+    def test_prompt(self):
+        """tools/prompt.py builds the same prompt as the launcher for every subject, level and plot"""
+        import prompt
+        base = (ROOT / 'PROMPT_CHAT.md').read_text(encoding='utf-8')
+        cases = [{'pages': 5, 'tasks': 14, 'level': lv, 'hard': h, 'plot': pl, 'subject': sb, 'topic': ' Тема X '}
+                 for sb in prompt.SUBJECTS for lv, h, pl in (('базовый', 0, 'нет'), ('экзамен', 3, 'лёгкая рамка'),
+                                                             ('олимпиадный', 5, 'сквозной'))]
+        js = run_node({'prompts': [{'base': base, 's': s} for s in cases]})['prompts']
+        self.assertEqual(js, [prompt.build_prompt(base, s) for s in cases])
+
     def test_replies(self):
         names = list(REPLIES)
         js = run_node({'replies': [{'name': n, 'text': REPLIES[n]} for n in names]})['replies']

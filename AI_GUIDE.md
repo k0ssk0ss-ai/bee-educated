@@ -1,7 +1,8 @@
 # How an AI should work with this shell — evidence-based guide
 
-Read this before making a test, checking answers or giving feedback. `AUTHORING.md` is the
-format reference (what JSON to write); this file is the method (what to write and why).
+The reference behind the rules: why the shell and the prompt work the way they do. To make a test or check
+answers, follow `.claude/skills/bee-test/SKILL.md` (it uses `PROMPT_CHAT.md`, the same rules a chat bot gets);
+look things up here when a case is not covered. `AUTHORING.md` is the format reference (what JSON to write).
 
 Evidence marks (checked 2026-12-13):
 - **[v]** confirmed from the abstract, the publisher/PubMed record or an official page;

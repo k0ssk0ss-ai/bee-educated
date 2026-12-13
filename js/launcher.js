@@ -6,6 +6,9 @@ import { importReply as parseReply } from './importer.js';
 import { saveLocal, listLocal, hasLocal, removeLocal } from './store.js';
 import { hasBridge } from './bridge.js';
 import { copyText } from './copy.js';
+import { buildPrompt, partsFor } from './prompt.js';
+
+export { buildPrompt, partsFor };  // tests/unit.js imports them from here
 
 const $ = (id) => document.getElementById(id);
 const LEVELS = {
@@ -13,19 +16,6 @@ const LEVELS = {
   'экзамен': 'Как вторая часть ЕГЭ/ОГЭ: несколько шагов, обоснование, ловушки в неверных вариантах.',
   'олимпиадный': 'Нестандартные задачи: метод нужно выбрать самому, много заданий на перенос.',
 };
-const SETTINGS_LINE = /^НАСТРОЙКИ:.*$/m;
-const PART = /<!-- part:([\w-]+) -->\r?\n([\s\S]*?)<!-- \/part -->(?:\r?\n)?/g;
-const SUBJECTS = { any: 'любой', math: 'математика, физика', chem: 'химия', bio: 'биология, география', hist: 'история',
-  soc: 'обществознание, экономика', lit: 'литература', lang: 'языки' };
-
-// which optional parts of PROMPT_CHAT.md this test needs: the AI is not told about what it won't use
-export function partsFor(s) {
-  const on = new Set([`level-${{ базовый: 'basic', экзамен: 'exam', олимпиадный: 'olymp' }[s.level]}`]);
-  if (s.plot !== 'нет') on.add('plot');
-  if (s.hard > 0) on.add('hard');
-  for (const k of Object.keys(SUBJECTS)) if (s.subject === 'any' || s.subject === k) on.add(`subj-${k}`);
-  return on;
-}
 let promptText = null;
 // ?prompt=v1 builds the previous prompt version (docs/PROMPT_CHAT.v1.md) for side-by-side trials
 const PROMPT_FILE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('prompt') === 'v1'
@@ -38,16 +28,6 @@ function esc(s) {
 function num(id, lo, hi) {
   const v = Math.round(Number($(id).value));
   return Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
-}
-
-export function buildPrompt(base, s) {
-  const on = partsFor(s);
-  base = base.replace(/\r\n/g, '\n').replace(PART, (m, name, body) => (on.has(name) ? body : ''));
-  const line = `НАСТРОЙКИ: страниц ${s.pages}; заданий ${s.tasks}; уровень — ${s.level}; ` +
-    `сложных заданий — ${s.hard}; сюжет — ${s.plot}; предмет — ${SUBJECTS[s.subject] || 'любой'}.`;
-  const out = SETTINGS_LINE.test(base) ? base.replace(SETTINGS_LINE, line) : `${base.trimEnd()}\n\n${line}\n`;
-  // topic and settings open the prompt (every rule is read knowing the topic) and are repeated at the end
-  return `ТЕМА: ${s.topic.trim()}\n${line}\n\n${out.trimEnd()}\n${s.topic.trim()}\n`;
 }
 
 function settings() {
