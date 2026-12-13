@@ -1,7 +1,8 @@
 """Build vendor/fonts/ShellPixel.ttf from Pixelify Sans (SIL OFL 1.1).
 
 Changes: static weight 500; glyphs E, Cyrillic Е, 2 and 5 redrawn on the font's
-5x7 pixel grid (the originals read as «Є», «Z» and «S»); family renamed, as the OFL
+5x7 pixel grid (the originals read as «Є», «Z» and «S»); B, C, G, a, b, c, d, e (and Cyrillic В, С, а, в, е, с) redrawn without the
+corner notches (B read as «8», e as «ε» in the «Bee Educated» wordmark); family renamed, as the OFL
 asks for modified versions. Needs fontTools (dev only): python tools/make_font.py
 """
 import pathlib
@@ -34,7 +35,72 @@ TWO = ['.###.',
        '..#..',
        '.#...',
        '#####']
-GLYPHS = {'E': E, 'uni0415': E, 'five': FIVE, 'two': TWO}
+B = ['####.',
+     '#...#',
+     '#...#',
+     '####.',
+     '#...#',
+     '#...#',
+     '####.']
+C = ['.###.',
+     '#...#',
+     '#....',
+     '#....',
+     '#....',
+     '#...#',
+     '.###.']
+G = ['.###.',
+     '#...#',
+     '#....',
+     '#.###',
+     '#...#',
+     '#...#',
+     '.###.']
+# lowercase sits on the x-height: the last five rows of the grid
+e = ['.....',
+     '.....',
+     '.###.',
+     '#...#',
+     '#####',
+     '#....',
+     '.###.']
+c = ['.....',
+     '.....',
+     '.###.',
+     '#...#',
+     '#....',
+     '#...#',
+     '.###.']
+a = ['.....',
+     '.....',
+     '.###.',
+     '....#',
+     '.####',
+     '#...#',
+     '.####']
+b = ['#....',
+     '#....',
+     '####.',
+     '#...#',
+     '#...#',
+     '#...#',
+     '####.']
+d = ['....#',
+     '....#',
+     '.####',
+     '#...#',
+     '#...#',
+     '#...#',
+     '.####']
+ve = ['.....',  # Cyrillic в: a small B
+      '.....',
+      '####.',
+      '#...#',
+      '####.',
+      '#...#',
+      '####.']
+GLYPHS = {'a': a, 'b': b, 'd': d, 'uni0430': a, 'uni0432': ve, 'E': E, 'uni0415': E, 'five': FIVE, 'two': TWO, 'B': B, 'C': C, 'G': G, 'e': e, 'c': c,
+          'uni0412': B, 'uni0421': C, 'uni0435': e, 'uni0441': c}  # Cyrillic В С е с share the Latin shapes
 
 
 def grid(glyf):
