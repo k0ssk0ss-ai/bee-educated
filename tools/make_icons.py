@@ -7,7 +7,7 @@ import pathlib
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BEE = [  # facing right: stinger left, stripes, dark head with an eye, wings above
+BEE = [  # facing right: stinger, equal 2-px stripes (dark, lime, dark, lime), dark head with an eye, wings above
     '................',
     '................',
     '................',
@@ -15,11 +15,11 @@ BEE = [  # facing right: stinger left, stripes, dark head with an eye, wings abo
     '.....WwWWwWW....',
     '.....WWWWWWW..A.',
     '......WWWWW..A..',
-    '....YYDDYDDYKK..',
-    '...YYYDDYDDYKKK.',
-    '..SYYYDDYDDYKEK.',
-    '...YYYDDYDDYKKK.',
-    '....YYDDYDDYKK..',
+    '....DYYDDYYKK...',
+    '...DDYYDDYYKKK..',
+    '..SDDYYDDYYKEK..',
+    '...DDYYDDYYKKK..',
+    '....DYYDDYYKK...',
     '.....K...K......',
     '................',
     '................',
@@ -59,7 +59,10 @@ def svg():
             if c != '.':
                 out.append(f'<rect x="{x}" y="{y}" width="{n}" height="1" fill="#{bytes(light.get(c, COLORS[c][:3])).hex()}"/>')
             x += n
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 3 14 10" shape-rendering="crispEdges">'
+    xs = [x for row in BEE for x, c in enumerate(row) if c != '.']
+    ys = [y for y, row in enumerate(BEE) if row.strip('.')]
+    box = f'{min(xs)} {min(ys)} {max(xs) - min(xs) + 1} {max(ys) - min(ys) + 1}'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" shape-rendering="crispEdges">'
             + ''.join(out) + '</svg>\n')
 
 
