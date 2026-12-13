@@ -32,7 +32,7 @@ function num(id, lo, hi) {
 
 function settings() {
   const tasks = num('tasks', 5, 40);
-  return { pages: num('pages', 2, 10), tasks, level: $('level').value, hard: Math.min(num('hard', 0, 20), tasks),
+  return { pages: num('pages', 2, 10), tasks, level: levelValue(), hard: Math.min(num('hard', 0, 20), tasks),
     plot: $('plot').value, subject: $('subject').value, topic: $('topic').value };
 }
 
@@ -149,8 +149,12 @@ async function loadList() {
   });
 }
 
+// the level picker is a radio group of honeycomb cells (#level is its fieldset; change bubbles up to it)
+function levelValue() { return document.querySelector('input[name=level]:checked')?.value || 'экзамен'; }
+
 function levelHint() {
-  $('levelHint').textContent = `${$('level').value[0].toUpperCase()}${$('level').value.slice(1)}: ${LEVELS[$('level').value]}`;
+  const v = levelValue();
+  $('levelHint').textContent = `${v[0].toUpperCase()}${v.slice(1)}: ${LEVELS[v]}`;
 }
 
 if (typeof document !== 'undefined' && $('copyPrompt')) {

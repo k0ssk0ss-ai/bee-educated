@@ -29,7 +29,7 @@ COLORS = {
     '.': (106, 63, 209, 255),   # tile: the shell's purple
     'W': (239, 233, 255, 255),  # wings: lilac white
     'w': (205, 190, 250, 255),  # wing vein
-    'Y': (200, 240, 70, 255),   # body: the shell's lime
+    'Y': (181, 216, 106, 255),  # body: the shell's soft lime (--lime)
     'D': (36, 18, 63, 255),     # stripes
     'K': (36, 18, 63, 255),     # head, legs
     'A': (36, 18, 63, 255),     # antenna
