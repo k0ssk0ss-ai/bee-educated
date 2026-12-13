@@ -46,12 +46,30 @@ def bee():
     return img
 
 
+def svg():
+    """transparent sprite for the page headers: one rect per horizontal run of a colour"""
+    light = {'W': (221, 210, 251), 'w': (185, 166, 240)}  # white wings vanish on the light page: tint them
+    out = []
+    for y, row in enumerate(BEE):
+        x = 0
+        while x < 16:
+            c, n = row[x], 1
+            while x + n < 16 and row[x + n] == c:
+                n += 1
+            if c != '.':
+                out.append(f'<rect x="{x}" y="{y}" width="{n}" height="1" fill="#{bytes(light.get(c, COLORS[c][:3])).hex()}"/>')
+            x += n
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 3 14 10" shape-rendering="crispEdges">'
+            + ''.join(out) + '</svg>\n')
+
+
 def main():
+    (ROOT / 'icons' / 'bee.svg').write_text(svg(), encoding='utf-8')
     src = bee()
     for name, size in [('icon-512.png', 512), ('icon-192.png', 192), ('icon-180.png', 180), ('favicon-32.png', 32)]:
         src.resize((size, size), Image.NEAREST).save(ROOT / 'icons' / name)
     src.resize((128, 128), Image.NEAREST).save(ROOT / 'docs' / 'bee.png')
-    print('icons: 4, docs/bee.png')
+    print('icons: 4 + bee.svg, docs/bee.png')
 
 
 if __name__ == '__main__':
