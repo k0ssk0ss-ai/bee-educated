@@ -1,0 +1,16 @@
+[
+  {
+    "id": "formats",
+    "test_id": "formats-01",
+    "title": "Витрина форматов упражнений",
+    "tasks": 27,
+    "sample": true
+  },
+  {
+    "id": "example",
+    "test_id": "example-01",
+    "title": "Пример: степени и квадратные уравнения",
+    "tasks": 13,
+    "sample": true
+  }
+]

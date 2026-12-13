@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6a3fd1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Тесты">
+<title>Тесты</title>
+<link rel="stylesheet" href="css/shell.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/launcher.css">
+<link rel="stylesheet" href="css/mobile.css">
+</head>
+<body class="launcher">
+<header class="top"><h1>Тесты</h1></header>
+<main>
+  <section class="step">
+    <h2><span class="step-n">1</span>Промт для ИИ</h2>
+    <p class="hint">Настройте тест, скопируйте промт и вставьте его в чат с ИИ (DeepSeek, Gemini, ChatGPT…).</p>
+    <div class="grid">
+      <label class="wide">Тема, класс или экзамен, что уже пройдено
+        <textarea id="topic" rows="2" placeholder="Тема, класс или курс, зачем тест"></textarea></label>
+      <label>Предмет <select id="subject">
+        <option value="any">любой</option>
+        <option value="math">математика, физика</option>
+        <option value="chem">химия</option>
+        <option value="bio">биология, география</option>
+        <option value="hist">история</option>
+        <option value="soc">обществознание, экономика</option>
+        <option value="lit">литература</option>
+        <option value="lang">языки</option></select></label>
+      <label>Страниц <input id="pages" type="number" min="2" max="10" value="5"></label>
+      <label>Заданий <input id="tasks" type="number" min="5" max="40" value="14"></label>
+      <label>Уровень <select id="level">
+        <option value="базовый">базовый</option>
+        <option value="экзамен" selected>экзамен</option>
+        <option value="олимпиадный">олимпиадный</option></select></label>
+      <label>Сложных заданий <input id="hard" type="number" min="0" max="20" value="3"></label>
+      <label>Сюжет <select id="plot">
+        <option value="нет">нет</option>
+        <option value="лёгкая рамка" selected>лёгкая рамка</option>
+        <option value="сквозной">сквозной</option></select></label>
+    </div>
+    <p class="hint" id="levelHint"></p>
+    <div class="row"><button class="primary" id="copyPrompt">Скопировать промт</button><span class="status" id="promptStatus"></span></div>
+  </section>
+
+  <section class="step">
+    <h2><span class="step-n">2</span>Ответ ИИ</h2>
+    <p class="hint">Скопируйте весь ответ ИИ целиком и вставьте сюда — текст вокруг JSON не мешает.</p>
+    <textarea id="reply" rows="7" placeholder="Ответ ИИ целиком, с блоком ```json"></textarea>
+    <div class="grid">
+      <label>Название (латиница) <input id="name" pattern="[A-Za-z0-9-]+"></label>
+      <label>Модель <select id="model">
+        <option>DeepSeek</option><option>Gemini</option><option>ChatGPT</option><option>Claude</option><option>другая</option></select></label>
+      <label class="check"><input id="overwrite" type="checkbox"> заменить, если такое название уже есть</label>
+    </div>
+    <div class="row"><button class="primary" id="import">Добавить тест</button><span class="status" id="importStatus"></span></div>
+    <div id="importResult"></div>
+  </section>
+
+  <section class="step">
+    <h2><span class="step-n">3</span>Мои тесты</h2>
+    <p class="hint">После теста — «Завершить и проверить»: оболочка сверит ответы сама. Хотите разбор от ИИ — «Скопировать текст для ИИ» и вставьте в тот же чат; спорные задания он разберёт первыми.</p>
+    <div id="list"></div>
+  </section>
+</main>
+<script type="module" src="js/launcher.js"></script>
+</body>
+</html>

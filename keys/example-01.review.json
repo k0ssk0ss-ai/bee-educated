@@ -1,0 +1,82 @@
+{
+  "schema": "testshell-review/1",
+  "test_id": "example-01",
+  "items": {
+    "q1": {
+      "verdict": "correct",
+      "score": 1,
+      "max": 1,
+      "comment": "Верно: $3^{7+2-6}=3^3=27$.",
+      "correct": [
+        "a"
+      ]
+    },
+    "q2": {
+      "verdict": "partial",
+      "score": 1,
+      "max": 2,
+      "comment": "Нашёл $1$, но пропустил $3$.",
+      "correct": [
+        "a",
+        "c"
+      ]
+    },
+    "q3": {
+      "verdict": "partial",
+      "score": 1,
+      "max": 2,
+      "comment": "Тип уравнения и $x_1$ верно, $x_2$ пуст.",
+      "blanks": {
+        "kind": {
+          "verdict": "correct"
+        },
+        "x1": {
+          "verdict": "correct"
+        },
+        "x2": {
+          "verdict": "wrong",
+          "expected": "3"
+        }
+      }
+    },
+    "q4": {
+      "verdict": "wrong",
+      "score": 0,
+      "max": 3,
+      "comment": "Решения нет."
+    },
+    "q5": {
+      "verdict": "unanswered",
+      "score": 0,
+      "max": 2
+    },
+    "q7": {
+      "verdict": "partial",
+      "score": 1,
+      "max": 2,
+      "comment": "Ветви верно, корни не отмечены.",
+      "marks": [
+        {
+          "x": 0.1,
+          "y": 0.3,
+          "text": "где корень 2?"
+        },
+        {
+          "x": 0.6,
+          "y": 0.3,
+          "text": "и 3"
+        }
+      ]
+    }
+  },
+  "summary": "Свойства степеней — уверенно, корни квадратного трёхчлена — неполно.",
+  "strengths": [
+    "свойства степеней"
+  ],
+  "gaps": [
+    "теорема Виета: перебор обоих корней"
+  ],
+  "recommendations": [
+    "5 задач на $x^2+px+q=0$ с проверкой обоих корней"
+  ]
+}

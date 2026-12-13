@@ -1,0 +1,33 @@
+/* Phones (iOS Safari, Android Chrome). Loaded last on both pages. */
+
+/* nothing may push the page sideways: wide formulas, trees, tables and charts scroll inside their own box */
+.katex-display { overflow-x: auto; overflow-y: hidden; padding-bottom: 2px; }
+.dg-tree, .dg-table { overflow-x: auto; }
+/* a centred tree wider than the screen would lose its left side: start it at the edge and scroll */
+.dg-tree > ul { width: max-content; min-width: 100%; }
+.pk { flex-wrap: wrap; row-gap: 2px; }
+/* grid items keep their intrinsic width (a textarea is ~300px wide by its cols) unless the track may shrink */
+.open { grid-template-columns: minmax(0, 1fr); }
+input[type=file] { max-width: 100%; }
+.pk .tag { margin-left: 0; }
+
+/* fixed palette and notepad button never cover the last lines; respect the iPhone home indicator */
+body { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+.palette { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+
+@media (max-width: 600px) {
+  /* iOS zooms the page into any focused field with text under 16px */
+  input, select, textarea, .blank, .dispute-input, math-field { font-size: 16px; }
+  /* a chart's 13px labels in a 640-wide drawing become ~7px on a phone: keep it readable and let it scroll */
+  figure.chart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  figure.chart svg { min-width: 520px; }
+  /* «Черновик» shrinks to its pen icon */
+  .np-toggle span { display: none; }
+  .np-toggle { padding: 10px; bottom: calc(76px + env(safe-area-inset-bottom)); }
+  /* the «i» badge stays small but gets a finger-sized hit area */
+  .dispute-badge { position: relative; }
+  .dispute-badge::after { content: ""; position: absolute; inset: -11px; }
+}
+
+/* safety net: a stray pixel (tree connector pseudo-elements) must not let the whole page wobble sideways on touch */
+html, body { overflow-x: clip; }

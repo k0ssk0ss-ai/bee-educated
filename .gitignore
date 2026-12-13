@@ -1,0 +1,20 @@
+# свои тесты и ключи не публикуем — в репозитории только пример
+packages/*
+!packages/example/
+!packages/formats/
+!packages/index.json
+keys/*
+!keys/example-01.key.json
+!keys/example-01.review.json
+!keys/formats-01.key.json
+
+# служебное
+__pycache__/
+*.pyc
+*.for_ai.zip
+*.grid.png
+packages/example/assets/*.png
+node_modules/
+
+# свои ответы и разборы (папка-мост serve.py)
+results/
