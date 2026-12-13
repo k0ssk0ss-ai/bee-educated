@@ -1,6 +1,6 @@
 {
-  "name": "Тест-оболочка",
-  "short_name": "Тесты",
+  "name": "Bee Educated",
+  "short_name": "Bee Educated",
   "description": "Тесты от ИИ: пройти в браузере и сразу проверить себя",
   "lang": "ru",
   "start_url": "./index.html",
