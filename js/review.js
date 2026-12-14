@@ -12,9 +12,9 @@ export function parseReview(text, test) {
   const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/);
   if (fence) s = fence[1];
   const a = s.indexOf('{'), z = s.lastIndexOf('}');
-  if (a < 0 || z < a) throw new Error('не нашёл JSON — вставьте ответ ИИ целиком');
+  if (a < 0 || z < a) throw new Error('не нашёл разбор. Вставьте ответ ИИ целиком');
   let r;
-  try { r = JSON.parse(s.slice(a, z + 1)); } catch (e) { throw new Error(`JSON с ошибкой: ${e.message}`); }
+  try { r = JSON.parse(s.slice(a, z + 1)); } catch (e) { throw new Error(`разбор с ошибкой: ${e.message}`); }
   if (!r.items || typeof r.items !== 'object') throw new Error('нет поля items');
   const warn = [];
   if (!String(r.schema || '').startsWith('testshell-review')) warn.push('schema не testshell-review/1');
@@ -130,7 +130,7 @@ export function summaryView(test, r) {
   const count = k => items.filter(i => i.verdict === k).length;
   box.append(el('h3', null, r.self ? 'Сверка с ответами' : 'Разбор от ИИ'));
   box.append(combView(test, r));
-  box.append(el('p', 'review-total', `${max ? `<b>${score} из ${max}</b> баллов · ` : ''}верно ${count('correct')}, частично ${count('partial')}, неверно ${count('wrong')}, без ответа ${count('unanswered')}${count('self') ? `, сверить самому ${count('self')}` : ''}`));
+  box.append(el('p', 'review-total', `${max ? `<b>${score} из ${max}</b> баллов, ` : ''}верно ${count('correct')}, частично ${count('partial')}, неверно ${count('wrong')}, без ответа ${count('unanswered')}${count('self') ? `, сверить самому ${count('self')}` : ''}`));
   if (r.summary) box.append(el('div', 'md', renderMd(r.summary)));
   const list = (title, arr) => {
     if (!arr?.length) return;
@@ -151,7 +151,7 @@ export function importView(onLoad, onClear, has) {
   box.append(el('h3', null, has ? 'Разбор загружен' : 'Загрузить разбор ИИ'));
   const ta = el('textarea', 'answer');
   ta.rows = 4;
-  ta.placeholder = 'Вставьте сюда ответ ИИ с JSON разбора (можно вместе с текстом вокруг) — или выберите файл review.json.';
+  ta.placeholder = 'Вставьте сюда ответ ИИ с разбором целиком или выберите файл review.json.';
   const msg = el('p', 'hint');
   const file = el('input'); file.type = 'file'; file.accept = '.json,application/json,.md,.txt';
   const go = el('button', 'primary', 'Показать разбор');

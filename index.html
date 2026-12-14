@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Bee Educated">
-<title>Bee Educated — тесты</title>
+<title>Bee Educated</title>
 <link rel="stylesheet" href="css/shell.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/launcher.css">
@@ -57,8 +57,8 @@
 
   <section class="step">
     <h2><span class="step-n">2</span>Ответ ИИ</h2>
-    <p class="hint">Скопируйте весь ответ ИИ целиком и вставьте сюда — текст вокруг JSON не мешает.</p>
-    <textarea id="reply" rows="7" placeholder="Ответ ИИ целиком, с блоком ```json"></textarea>
+    <p class="hint">Скопируйте ответ ИИ целиком и вставьте сюда как есть.</p>
+    <textarea id="reply" rows="7" placeholder="Ответ ИИ целиком"></textarea>
     <div class="grid">
       <label>Название (латиница) <input id="name" pattern="[A-Za-z0-9-]+"></label>
       <label>Модель <select id="model">
@@ -71,7 +71,7 @@
 
   <section class="step">
     <h2><span class="step-n">3</span>Мои тесты</h2>
-    <p class="hint">После теста — «Завершить и проверить»: оболочка сверит ответы сама. Хотите разбор от ИИ — «Скопировать текст для ИИ» и вставьте в тот же чат; спорные задания он разберёт первыми.</p>
+    <p class="hint">В конце теста нажмите «Завершить и проверить», ответы сверятся сами. Нужен разбор от ИИ: нажмите «Скопировать текст для ИИ» и вставьте в тот же чат. Спорные задания он разберёт первыми.</p>
     <div id="list"></div>
   </section>
 </main>

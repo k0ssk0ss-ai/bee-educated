@@ -49,7 +49,7 @@ export function embedUrl(b) {
 export function renderVideo(b, ctx) {
   const kind = b.kind || detect(b.src), start = parseTime(b.start), end = parseTime(b.end);
   const fig = el('figure', `block video role-${b.role || 'other'}`);
-  const range = start != null || end != null ? ` · фрагмент ${fmt(start ?? 0)}–${end != null ? fmt(end) : 'конец'}` : '';
+  const range = start != null || end != null ? `, фрагмент ${fmt(start ?? 0)}–${end != null ? fmt(end) : 'конец'}` : '';
   fig.append(el('div', 'video-head', `<b>${ROLE[b.role] || ROLE.other}</b>${esc(range)}`));
   const frame = el('div', 'video-frame');
   const bar = el('div', 'pdf-bar');
@@ -91,7 +91,7 @@ export function renderVideo(b, ctx) {
       seek.onclick = () => f.contentWindow?.postMessage(JSON.stringify({ type: 'player:setCurrentTime', data: { time: start } }), '*');
       bar.append(seek);
     }
-    if (kind === 'iframe' && (start != null || end != null)) bar.append(el('span', null, `Промотайте на ${fmt(start ?? 0)} — этот плеер не умеет начинать с нужного места сам.`));
+    if (kind === 'iframe' && (start != null || end != null)) bar.append(el('span', null, `Промотайте на ${fmt(start ?? 0)}: этот плеер не умеет начинать с нужного места сам.`));
     const a = el('a', null, 'открыть в источнике');
     a.href = b.src; a.target = '_blank'; a.rel = 'noopener';
     bar.append(a);

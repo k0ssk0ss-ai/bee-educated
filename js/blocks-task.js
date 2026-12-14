@@ -104,12 +104,12 @@ function open(b, ctx) {
     mf.value = ctx.get(b.id) || '';
     if (ctx.readonly) mf.setAttribute('read-only', '');
     mf.addEventListener('input', () => ctx.set(b.id, mf.value));
-    wrap.append(mf, el('p', 'hint', 'Формулу можно набирать с клавиатуры (/ — дробь, ^ — степень) или кнопками панели снизу.'));
+    wrap.append(mf, el('p', 'hint', 'Формулу можно набирать с клавиатуры (/ дробь, ^ степень) или кнопками панели снизу.'));
     return wrap;
   }
   const ta = el('textarea', 'answer');
   ta.rows = b.rows || 6;
-  ta.placeholder = b.placeholder || 'Ответ. Формулы — в $...$ или кнопками панели снизу.';
+  ta.placeholder = b.placeholder || 'Ответ. Формулы пишите в $...$ или кнопками панели снизу.';
   ta.value = ctx.get(b.id) || '';
   ta.disabled = ctx.readonly;
   ta.dataset.task = b.id;

@@ -51,7 +51,7 @@ export function renderPdfBlock(b, ctx) {
   const fig = el('figure', 'block pdf');
   const canvas = el('canvas');
   const bar = el('div', 'pdf-bar');
-  const info = el('span', 'pdf-info', `${b.file.split('/').pop()} · стр. ${b.page}`);
+  const info = el('span', 'pdf-info', `${b.file.split('/').pop()}, стр. ${b.page}`);
   const btnFull = el('button', 'ghost', 'Вся страница');
   const btnSel = el('button', 'ghost', 'Выделить область');
   const out = el('code', 'pdf-rect');
@@ -111,7 +111,7 @@ export function renderPdfBlock(b, ctx) {
     outline(canvas, rect, '#2563eb');
     const txt = `"page": ${b.page}, "rect": [${rect.join(', ')}]`;
     out.textContent = txt;
-    navigator.clipboard?.writeText(txt).then(() => { out.textContent = txt + '  — скопировано'; }, () => {});
+    navigator.clipboard?.writeText(txt).then(() => { out.textContent = txt + '  (скопировано)'; }, () => {});
   });
 
   // render once the figure is in the document and has a width

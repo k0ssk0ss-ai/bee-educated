@@ -17,7 +17,7 @@ export function initNotepad(ctxFn) {
   ctx = ctxFn;
   toggle = el('button', 'np-toggle', `${PEN}<span>Черновик</span>`);
   toggle.type = 'button';
-  toggle.title = 'Записи и рисунки для себя — не оцениваются';
+  toggle.title = 'Записи и рисунки для себя, их не оценивают';
   toggle.onclick = () => setOpen(!open);
   root = el('aside', 'notepad');
   root.setAttribute('aria-label', 'Черновик');

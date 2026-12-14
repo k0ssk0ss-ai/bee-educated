@@ -30,7 +30,7 @@ export function order(b, ctx) {
   let cur = ctx.get(b.id) || orderStart(ctx.testId, b);
   const box = el('div', 'order');
   const list = el('ol', 'order-list');
-  const note = el('p', 'hint', ctx.get(b.id) ? '' : 'Перетащите строки мышью или двигайте стрелками. Если порядок уже верный — нажмите «Порядок такой».');
+  const note = el('p', 'hint', ctx.get(b.id) ? '' : 'Перетащите строки мышью или двигайте стрелками. Если порядок уже верный, нажмите «Порядок такой».');
   const commit = ids => { cur = ids; ctx.set(b.id, ids); note.textContent = ''; keep.hidden = true; paint(); };
   let drag = null;
   function paint() {
@@ -64,7 +64,7 @@ export function order(b, ctx) {
   keep.onclick = () => commit(cur.slice());
   keep.hidden = ctx.readonly || !!ctx.get(b.id);
   paint();
-  box.append(el('div', 'order-end', '↑ сверху — ' + (b.top || 'первое')), list, el('div', 'order-end', '↓ снизу — ' + (b.bottom || 'последнее')), note, keep);
+  box.append(el('div', 'order-end', '↑ сверху: ' + (b.top || 'первое')), list, el('div', 'order-end', '↓ снизу: ' + (b.bottom || 'последнее')), note, keep);
   return box;
 }
 
@@ -111,7 +111,7 @@ export function match(b, ctx) {
   });
   paint();
   box.append(rows, opts);
-  if (!ctx.readonly) box.append(el('p', 'hint', 'Перетащите вариант справа в окошко строки — или нажмите вариант, потом окошко. Нажатие на заполненное окошко очищает его.'));
+  if (!ctx.readonly) box.append(el('p', 'hint', 'Перетащите вариант справа в окошко строки или нажмите вариант, потом окошко. Нажатие на заполненное окошко очищает его.'));
   if (b.right.length > b.left.length) box.append(el('p', 'hint', 'Справа есть лишние варианты.'));
   if (b.right.length < b.left.length) box.append(el('p', 'hint', 'Один вариант справа может подходить к нескольким строкам.'));
   return box;

@@ -21,7 +21,7 @@ export function overlay(b, ctx = {}) {
     const open = c.reveal === 'after_submit' ? ctx.submitted || ctx.reviewed : c.reveal === 'never' ? false : ctx.reviewed;
     const d = el('div', `pic-cover ${open ? 'open' : c.style === 'blur' ? 'blur' : 'box'}`, `<span>${esc(coverLabel(c, i))}</span>`);
     Object.assign(d.style, { left: pct(x0), top: pct(y0), width: pct(x1 - x0), height: pct(y1 - y0) });
-    d.title = open ? 'Здесь было закрыто' : 'Закрыто — восстановите, что здесь';
+    d.title = open ? 'Здесь было закрыто' : 'Закрыто. Восстановите, что здесь';
     ov.append(d);
   });
   (b.pins || []).forEach((p, i) => {

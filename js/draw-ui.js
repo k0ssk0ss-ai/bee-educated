@@ -6,11 +6,11 @@ import { settings, saveSettings } from './draw.js';
 const TOOLS = [
   ['pen', 'Перо', '<path d="M3 17l2-6 9-9 4 4-9 9-6 2z"/>'],
   ['marker', 'Маркер (полупрозрачный)', '<path d="M4 16h12M6 12l6-8 4 3-6 8H6z"/>'],
-  ['line', 'Линия (Shift — по 45°)', '<path d="M3 17L17 3"/>'],
-  ['arrow', 'Стрелка (Shift — по 45°)', '<path d="M3 17L17 3M9 3h8v8"/>'],
+  ['line', 'Линия (Shift: по 45°)', '<path d="M3 17L17 3"/>'],
+  ['arrow', 'Стрелка (Shift: по 45°)', '<path d="M3 17L17 3M9 3h8v8"/>'],
   ['rect', 'Прямоугольник', '<rect x="3" y="5" width="14" height="10"/>'],
   ['ellipse', 'Овал', '<ellipse cx="10" cy="10" rx="7" ry="5"/>'],
-  ['text', 'Текст (Ctrl+Enter — готово)', '<path d="M4 4h12M10 4v13"/>'],
+  ['text', 'Текст (Ctrl+Enter: готово)', '<path d="M4 4h12M10 4v13"/>'],
   ['eraser', 'Ластик (стирает штрих целиком)', '<path d="M8 17h9M3 12l7-8 6 6-7 7H6z"/>'],
 ];
 export const COLORS = ['#1d2126', '#c2410c', '#1d4ed8', '#15803d', '#a16207'];
@@ -24,7 +24,7 @@ export function toolbar(api) {
   const widths = [1, 2, 3].map(w => btn('dw', ['тонко', 'средне', 'толсто'][w - 1], `<i style="width:${w * 3 + 1}px;height:${w * 3 + 1}px"></i>`, () => { settings.width = w; saveSettings(); }));
 
   const stab = el('label', 'dstab');
-  stab.title = 'Стабилизация: перо тянется за курсором на «нитке» и сглаживает дрожание руки. 0 — выкл.';
+  stab.title = 'Стабилизация: перо тянется за курсором на «нитке» и сглаживает дрожание руки. 0 выключает.';
   const range = el('input'); range.type = 'range'; range.min = 0; range.max = 10; range.step = 1;
   const val = el('b');
   range.oninput = () => { settings.stab = +range.value; val.textContent = range.value; saveSettings(); };

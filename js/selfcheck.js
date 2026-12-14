@@ -69,7 +69,7 @@ export function keyToReview(test, key, result) {
     items[b.id] = { ...g, auto: g.verdict };
   }
   return { schema: 'testshell-review/1', test_id: test.id, self: true, items,
-    summary: 'Сверка с ответами ИИ без баллов. Закрытые задания отмечены автоматически, развёрнутые — сверьте с образцом сами и отметьте, насколько попали.' };
+    summary: 'Сверка с ответами ИИ без баллов. Закрытые задания отмечены автоматически. Развёрнутые сверьте с образцом сами и отметьте, насколько попали.' };
 }
 
 export const SELF_MARKS = [['correct', 'Попал'], ['partial', 'Частично'], ['wrong', 'Мимо']];

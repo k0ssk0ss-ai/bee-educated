@@ -37,7 +37,7 @@ function settings() {
 }
 
 async function copy(text, statusEl, done) {
-  statusEl.textContent = (await copyText(text)) ? done : 'Не удалось скопировать — выделите текст вручную.';
+  statusEl.textContent = (await copyText(text)) ? done : 'Не удалось скопировать. Выделите текст вручную.';
 }
 
 async function copyPrompt() {
@@ -45,7 +45,7 @@ async function copyPrompt() {
   if (!$('topic').value.trim()) { st.textContent = 'Сначала напишите тему.'; $('topic').focus(); return; }
   if (promptText === null) {
     const r = await fetch(PROMPT_FILE).catch(() => null);
-    if (!r?.ok) { st.textContent = 'Не найден PROMPT_CHAT.md.'; return; }
+    if (!r?.ok) { st.textContent = 'Промт не загрузился. Обновите страницу.'; return; }
     promptText = await r.text();
   }
   const text = buildPrompt(promptText, settings());
@@ -76,7 +76,7 @@ export async function addTest(text, name, { model = '?', topic = '?', overwrite 
     return res.json();
   }
   if (RESERVED.has(name) || (hasLocal(name) && !overwrite)) {
-    return { ...r, ok: false, exists: true, errors: [`тест «${name}» уже есть — выберите другое название${RESERVED.has(name) ? '' : ' или разрешите замену'}`] };
+    return { ...r, ok: false, exists: true, errors: [`тест «${name}» уже есть. Выберите другое название${RESERVED.has(name) ? '' : ' или разрешите замену'}`] };
   }
   if (r.ok) {
     saveLocal(r.test, r.key, { model, topic });
@@ -90,7 +90,7 @@ async function importReply() {
   const box = $('importResult');
   const name = $('name').value.trim() || slug($('topic').value);
   if (!$('reply').value.trim()) { st.textContent = 'Вставьте ответ ИИ.'; return; }
-  if (!/^[A-Za-z0-9-]{1,80}$/.test(name)) { st.textContent = 'Название — латиница, цифры и дефис.'; $('name').focus(); return; }
+  if (!/^[A-Za-z0-9-]{1,80}$/.test(name)) { st.textContent = 'В названии только латиница, цифры и дефис.'; $('name').focus(); return; }
   $('name').value = name;
   st.textContent = 'Проверяю…';
   const r = await addTest($('reply').value, name, { model: $('model').value, topic: $('topic').value.trim(), overwrite: $('overwrite').checked });
@@ -101,13 +101,13 @@ async function importReply() {
   } else if (r.exists) {
     html += `<p class="bad">${esc(r.errors[0])}</p>`;
   } else {
-    html += `<p class="bad">Программа не приняла тест — ошибок: ${r.errors.length}.</p>${list(r.errors, 'bad')}` +
+    html += `<p class="bad">Тест не загрузился, в нём есть ошибки (${r.errors.length}). Без исправления его не открыть.</p>${list(r.errors, 'bad')}` +
       '<div class="row"><button class="ghost" id="copyErr">Скопировать ошибки для ИИ</button><span class="status" id="errStatus"></span></div>' +
-      '<p class="hint">Отправьте их в тот же чат — ИИ пришлёт исправленный JSON. Затем вставьте его сюда, отметив «заменить».</p>';
+      '<p class="hint">Отправьте их в тот же чат, ИИ пришлёт исправленный тест. Затем вставьте его сюда, отметив «заменить».</p>';
   }
   if (r.warnings.length) {
-    html += `<p>Стоит проверить глазами (${r.warnings.length}):</p>${list(r.warnings, '')}`;    if (r.ok) html += '<div class="row"><button class="ghost" id="copyWarn">Скопировать замечания для ИИ</button><span class="status" id="warnStatus"></span></div>' +
-      '<p class="hint">Тест уже можно проходить. Если хотите исправленный — отправьте замечания в тот же чат и вставьте ответ сюда, отметив «заменить».</p>';
+    html += `<p>${r.ok ? 'Советы, как сделать тест точнее' : 'Ещё советы, как сделать тест точнее'} (${r.warnings.length}):</p>${list(r.warnings, '')}`;    if (r.ok) html += '<div class="row"><button class="ghost" id="copyWarn">Скопировать замечания для ИИ</button><span class="status" id="warnStatus"></span></div>' +
+      '<p class="hint">Тест уже можно проходить. Если хотите исправленный, отправьте замечания в тот же чат и вставьте ответ сюда, отметив «заменить».</p>';
   }
   box.innerHTML = `<div class="res">${html}</div>`;
   $('copyErr')?.addEventListener('click', () => copy(
@@ -134,10 +134,10 @@ async function loadList() {
   const local = bridge ? [] : listLocal();
   box.innerHTML = [
     ...local.map(p => `<div class="pk"><a class="title" href="shell.html?local=${encodeURIComponent(p.id)}">${esc(p.title)}</a>` +
-      `<span class="meta">${esc(p.id)} · заданий ${p.tasks}${p.model && p.model !== '?' ? ` · ${esc(p.model)}` : ''}</span>` +
+      `<span class="meta">${esc(p.id)}, заданий ${p.tasks}${p.model && p.model !== '?' ? `, ${esc(p.model)}` : ''}</span>` +
       `<button class="ghost small" data-del="${esc(p.id)}">удалить</button></div>`),
     ...shared.map(p => `<div class="pk"><a class="title" href="shell.html?pkg=packages/${encodeURIComponent(p.id)}">${esc(p.title)}</a>` +
-      `<span class="meta">${esc(p.id)} · заданий ${p.tasks}${p.sample ? ' · образец' : ''}</span>${tag(p)}</div>`),
+      `<span class="meta">${esc(p.id)}, заданий ${p.tasks}${p.sample ? ', образец' : ''}</span>${tag(p)}</div>`),
   ].join('') || '<p class="hint">Пока нет тестов.</p>';
   if (!bridge && local.length) box.insertAdjacentHTML('afterbegin', '<p class="hint">Ваши тесты хранятся только в этом браузере. На другом устройстве вставьте тот же ответ ИИ ещё раз.</p>');
   box.querySelectorAll('[data-del]').forEach(b => {
@@ -160,7 +160,7 @@ function levelHint() {
 // one line under «Настройки» so the folded block still says what the prompt will ask for
 function settingsSummary() {
   const o = settings(), sub = $('subject').selectedOptions[0]?.textContent || '';
-  $('setSum').textContent = `${o.level} · ${o.subject === 'any' ? 'любой предмет' : sub} · ${o.pages} стр. · ${o.tasks} заданий`;
+  $('setSum').textContent = `${o.level}, ${o.subject === 'any' ? 'любой предмет' : sub}, ${o.pages} стр., ${o.tasks} заданий`;
 }
 
 if (typeof document !== 'undefined' && $('copyPrompt')) {

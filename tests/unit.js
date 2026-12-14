@@ -32,8 +32,8 @@ test('разбор: в ```json и с текстом вокруг', () => {
 });
 test('разбор: текст вокруг без ограды', () => eq(parseReview(`Итог: ${JSON.stringify(R)} — всё.`, mini).review.test_id, 't-1'));
 test('разбор: чужой тест отклоняется', () => throws(() => parseReview(JSON.stringify({ ...R, test_id: 'x' }), mini), /для теста «x»/));
-test('разбор: битый JSON', () => throws(() => parseReview('{"items": {q1}}', mini), /JSON с ошибкой/));
-test('разбор: нет JSON', () => throws(() => parseReview('просто текст', mini), /не нашёл JSON/));
+test('разбор: битый JSON', () => throws(() => parseReview('{"items": {q1}}', mini), /разбор с ошибкой/));
+test('разбор: нет JSON', () => throws(() => parseReview('просто текст', mini), /не нашёл разбор/));
 test('разбор: нет items', () => throws(() => parseReview('{"a":1}', mini), /items/));
 test('разбор: предупреждения', () => {
   const w = parseReview(JSON.stringify({ items: { q9: {}, q2: { verdict: 'good' } } }), mini).warn.join(' | ');

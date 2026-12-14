@@ -27,7 +27,7 @@ async function load() {
   let text;
   if (local) {
     text = getLocalTest(local);
-    if (text === null) throw new Error(`теста «${local}» нет в этом браузере — добавьте его заново на главной странице`);
+    if (text === null) throw new Error(`теста «${local}» нет в этом браузере. Добавьте его заново на главной странице`);
   } else {
     const r = await fetch(`${pkg}/test.json`, { cache: 'no-store' });
     if (!r.ok) throw new Error(`${pkg}/test.json — HTTP ${r.status}`);
@@ -141,7 +141,7 @@ function show(i) {
   if (readonly || !main.querySelector('textarea.answer, math-field')) hidePalette(); else setPalette(test.palette, p.palette, taskSets, test.math !== false);
   const foot = el('div', 'page-foot');
   if (ps.submittedAt) {
-    foot.append(el('span', 'hint', `Страница сдана ${new Date(ps.submittedAt).toLocaleString('ru-RU')}${readonly ? ' — ответы закрыты.' : ' — ответы ещё можно править.'}`));
+    foot.append(el('span', 'hint', `Страница сдана ${new Date(ps.submittedAt).toLocaleString('ru-RU')}${readonly ? '. Ответы закрыты.' : '. Ответы ещё можно править.'}`));
   } else {
     const btn = el('button', 'primary', 'Сдать страницу');
     const submit = () => {
@@ -149,7 +149,7 @@ function show(i) {
       if (bridge && !local) autoSave();
       show(i + 1 < test.pages.length && !access(i + 1).locked ? i + 1 : i);
     };
-    btn.onclick = test.mode === 'closed' ? armed(btn, submit, 'Ответы закроются — нажмите ещё раз') : submit;
+    btn.onclick = test.mode === 'closed' ? armed(btn, submit, 'Ответы закроются. Нажмите ещё раз') : submit;
     foot.append(btn);
   }
   if (i + 1 < test.pages.length) {
@@ -182,9 +182,9 @@ function finish(main) {
   const nDisp = Object.keys(state.disputes || {}).length;
   const copy = el('button', 'primary', `Скопировать текст для ИИ${nDisp ? ` (спорных: ${nDisp})` : ''}`);
   copy.onclick = async () => {
-    copy.textContent = (await copyText(md)) ? 'Скопировано — вставьте в тот же чат' : 'Не вышло — скачайте файл';
+    copy.textContent = (await copyText(md)) ? 'Скопировано. Вставьте в тот же чат' : 'Не вышло, скачайте файл';
   };
-  const dMd = el('button', 'ghost', 'Скачать текст (.md)');
+  const dMd = el('button', 'ghost', 'Скачать файл .md');
   dMd.onclick = () => download(`${test.id}.for_ai.md`, md, 'text/markdown');
   const zipB = el('button', 'ghost', `Скачать рисунки для ИИ (${nDraw})`);
   zipB.hidden = !nDraw;
@@ -283,7 +283,7 @@ async function pollReview() {
   skipMtime = r.mtime;
   notice(state.review ? 'ИИ обновил разбор.' : 'ИИ прислал разбор.', { label: 'Показать разбор', run: () => {
     try { const w = applyReview(r.text, r.mtime); $('#notice').hidden = true; show(-1); if (w.length) notice(`Разбор загружен, но: ${esc(w.join('; '))}`); }
-    catch (e) { notice(`Разбор не читается: ${esc(e.message)}. Попросите ИИ исправить review.json.`); }
+    catch (e) { notice(`Разбор не читается: ${esc(e.message)}. Попросите ИИ прислать разбор заново.`); }
   } });
 }
 
