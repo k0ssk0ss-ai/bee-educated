@@ -30,6 +30,8 @@ def page(*blocks, title='С'):
 CH = {'type': 'choice', 'prompt': 'Что верно?', 'options': ['раз', 'два', 'три', 'четыре'], 'key': 'б: так'}
 REPLIES = {
     'short': SHORT,
+    'idea': '```json\n' + json.dumps(page({**CH, 'idea': ' знак скорости '}, {'type': 'cloze', 'md': 'Ответ [[5]].', 'idea': 'перевод единиц'},
+                                          {'type': 'text', 'md': 'т', 'idea': 'лишнее'}), ensure_ascii=False) + '\n```',
     'plan': PLAN + SHORT,
     'deepseek': 'Вот:\n```\n' + json.dumps(page(
         CH, {'type': 'cloze', 'md': 'Критерии: [[важност*]] и [[срочност*]].', 'key': ['важность']},
@@ -108,6 +110,7 @@ class Parity(unittest.TestCase):
         cases = [{'pages': 5, 'tasks': 14, 'level': lv, 'hard': h, 'plot': pl, 'subject': sb, 'topic': ' Тема X '}
                  for sb in prompt.SUBJECTS for lv, h, pl in (('базовый', 0, 'нет'), ('экзамен', 3, 'лёгкая рамка'),
                                                              ('олимпиадный', 5, 'сквозной'))]
+        cases.append({**cases[0], 'ideas': ['путь ≠ перемещение', 'знак дискриминанта']})
         js = run_node({'prompts': [{'base': base, 's': s} for s in cases]})['prompts']
         self.assertEqual(js, [prompt.build_prompt(base, s) for s in cases])
 

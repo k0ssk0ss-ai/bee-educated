@@ -45,6 +45,11 @@ export function parse(text) {
       const inline = {};
       for (const pg of obj.pages || []) for (const b of pg?.blocks || []) {
         if (isObj(b) && 'key' in b && b.id) { inline[b.id] = b.key; delete b.key; }
+        // the idea tag can hint the answer: it goes into the key with it
+        if (isObj(b) && 'idea' in b) {
+          if (b.id && isObj(inline[b.id]) && typeof b.idea === 'string' && b.idea.trim()) inline[b.id].idea = b.idea.trim().slice(0, 80);
+          delete b.idea;
+        }
       }
       if (Object.keys(inline).length) key = { schema: 'testshell-key/1', test_id: obj.id, items: inline };
     } else if (obj.schema === 'testshell-key/1') key = obj;

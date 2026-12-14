@@ -101,7 +101,7 @@ A reply pasted into the launcher may use the short form of `PROMPT_CHAT.md` (no 
 ```json
 { "schema": "testshell-key/1", "test_id": "alg-07",
   "items": {
-    "q1": { "correct": ["b"], "why": "…" },
+    "q1": { "correct": ["b"], "why": "…", "idea": "путь ≠ перемещение" },
     "q3": { "blanks": { "x1": ["2", "2,0"] } },
     "q4": { "answer": "4/3", "rubric": "1 б. — …; 1 б. — …" },
     "q9": { "correct": ["s1", "s2", "s3", "s4"] },
@@ -111,6 +111,11 @@ Every task needs an entry. Choice: option ids (not letters). Cloze: list of acce
 Cloze matching (`tools/match.py` = `js/match.js`, shared fixture `tests/fixtures/match_cases.json`) ignores case,
 ё/е, extra spaces, subscript digits and the minus sign; numbers compare by value (25 = 25,0 = 25.0, 1/2 = 0,5).
 `*` stands for any word ending: `"средств* платеж*"` (≥ 3 letters before each `*`; the validator rejects shorter).
+
+`idea` (optional, ≤ 80 chars): the thought the task checks, in 2–5 words. The AI writes it inside the task in the
+chat reply; the importer moves it to the key, so it is hidden like the answer. The mistake journal
+(`js/mistakes.js`, page `mistakes.html`; `student/mistakes.json` under `serve.py`) groups errors from different
+tests by it. `merges` there maps an old tag to a common one: `{"records": […], "merges": {"знак v": "знак скорости"}}`.
 
 Formulas in `fn` (`tools/expr.py` = `js/expr.js`, no eval): numbers, `x`, `+ - * / ^`, parentheses, `pi`, `e`,
 `sqrt abs exp ln log sin cos tan`; multiplication always written (`2*x`).

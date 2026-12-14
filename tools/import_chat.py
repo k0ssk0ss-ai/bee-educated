@@ -67,6 +67,12 @@ def parse(text, notes=None):
                 notes.append('в тексте непечатные символы — похоже на одинарный \\ в формуле без $…$')
             inline = {b['id']: b.pop('key') for pg in obj.get('pages', []) for b in pg.get('blocks', [])
                       if isinstance(b, dict) and 'key' in b and b.get('id')}
+            for pg in obj.get('pages', []):  # the idea tag can hint the answer: it goes into the key with it
+                for b in pg.get('blocks', []):
+                    if isinstance(b, dict) and 'idea' in b:
+                        idea = b.pop('idea')
+                        if b.get('id') and isinstance(inline.get(b['id']), dict) and isinstance(idea, str) and idea.strip():
+                            inline[b['id']]['idea'] = idea.strip()[:80]
             if inline:
                 key = {'schema': 'testshell-key/1', 'test_id': obj.get('id'), 'items': inline}
         elif obj.get('schema') == 'testshell-key/1':

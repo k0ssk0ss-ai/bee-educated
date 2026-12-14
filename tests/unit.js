@@ -14,6 +14,7 @@ import { buildPrompt, partsFor } from '../js/launcher.js';
 import { keyToReview } from '../js/selfcheck.js';
 import { normalizeDiagram, parseTree, describeDiagram } from '../js/diagram.js';
 import { chartSvg } from '../js/chart.js';
+import * as M from '../js/mistakes.js';
 
 const T = [];
 const test = (name, fn) => T.push({ name, fn });
@@ -189,6 +190,43 @@ test('импорт в браузере: образец из промта', async
   eq([r.ok, r.tasks, r.errors.length, r.warnings.length], [true, 6, 0, 0]);
 });
 void key;
+
+// ---- mistake journal (js/mistakes.js); the real journal is put back after each test
+const jtest = (name, fn) => test(name, async () => {
+  const keep = localStorage.getItem('testshell:mistakes');
+  localStorage.removeItem('testshell:mistakes');
+  try { await fn(); } finally { keep === null ? localStorage.removeItem('testshell:mistakes') : localStorage.setItem('testshell:mistakes', keep); }
+});
+test('ошибки: вид по вердикту и уверенности', () => eq(
+  [['wrong', 5], ['partial', 4], ['wrong', 3], ['wrong', null], ['correct', 2], ['correct', 3], ['correct', null], ['unanswered', 5], ['self', 1]].map(([v, c]) => M.kindOf(v, c)),
+  ['confident', 'confident', 'wrong', 'wrong', 'guess', null, null, null, null]));
+const jt = { id: 'jt', title: 'Тест', pages: [{ title: 'Скорость', blocks: [
+  { type: 'choice', id: 'q1', prompt: 'Что $v$?', options: [{ id: 'a', md: 'путь' }, { id: 'b', md: 'скорость' }] },
+  { type: 'cloze', id: 'q2', md: '2+2=[[x1]]' }, { type: 'open', id: 'q3', prompt: 'Почему?' }] }] };
+const jres = { pages: [{ items: [
+  { id: 'q1', num: 1, type: 'choice', confidence: 5, selected: [{ id: 'a' }], options_shown: [{ id: 'a', text: 'путь' }, { id: 'b', text: 'скорость' }] },
+  { id: 'q2', num: 2, type: 'cloze', confidence: 1, blanks: [{ id: 'x1', answer: '4' }] },
+  { id: 'q3', num: 3, type: 'open', confidence: 3, answer: 'так' }] }] };
+const jkey = { items: { q1: { correct: ['b'], idea: 'путь ≠ скорость' }, q2: { blanks: { x1: ['4'] }, idea: 'сложение' }, q3: { answer: 'потому' } } };
+jtest('ошибки: запись из разбора, замена при повторной проверке', () => {
+  const rv = { items: { q1: { verdict: 'wrong', correct: ['b'] }, q2: { verdict: 'correct' }, q3: { verdict: 'correct' } } };
+  eq(M.recordReview(jt, rv, jres, jkey, 'self'), 2);
+  const r = M.loadJournal().records.find(x => x.id === 'jt:q1');
+  eq([r.kind, r.idea, r.answer, r.expected, r.prompt, r.page], ['confident', 'путь ≠ скорость', 'путь', 'скорость', 'Что v?', 'Скорость']);
+  M.recordReview(jt, { items: { ...rv.items, q1: { verdict: 'correct' } } }, jres, null, 'self');
+  eq(M.loadJournal().records.map(x => [x.id, x.idea]), [['jt:q2', 'сложение']], 'исправленное уходит, метка без ключа сохраняется');
+});
+jtest('ошибки: метки, похожие, объединение по ответу ИИ, разделение', () => {
+  const j = { records: ['Знак скорости', 'знак скоростей', 'перевод единиц', 'единицы СИ'].map((idea, i) => ({ id: `t:${i}`, idea, at: i, kind: 'wrong' })), merges: {} };
+  eq(M.similarPairs(j).length, 1);
+  eq(M.applyMergeReply(j, 'Вот:\n```json\n{"единицы СИ": "перевод единиц", "нет такой": "x", "Знак скорости": "знак скоростей"}\n```'), 2);
+  eq(M.tagList(j).length, 2);
+  M.splitTag(j, 'перевод единиц');
+  eq(M.tagList(j).length, 3);
+  throws(() => M.applyMergeReply(j, 'не знаю'), /JSON/);
+  ok(M.mergePrompt(['a', 'b']).includes('- b'));
+  ok(M.drillTopic(j.records.slice(0, 1), j).includes('[знак скоростей]'));
+});
 
 // ---- run
 let pass = 0; const failures = [];

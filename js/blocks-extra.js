@@ -1,10 +1,11 @@
 // Order / match tasks, plus the per-task extras: confidence and hints with usage tracking.
 // State keys: value under b.id; confidence under `${id}:conf`; opened hints under `${id}:hints`.
 import { el, renderMd, hash } from './md.js';
+import { dots, snap, pOf, ready } from './cells.js';
 
 export const LETTERS = 'АБВГДЕЖЗИКЛМН';
 // confidence scale 1–5 (older saves used words: mapped on read)
-export const CONF = { 1: 'наугад', 2: 'скорее наугад', 3: '50 на 50', 4: 'почти уверен', 5: 'уверен' };
+export const CONF = { 1: 'наугад', 2: 'скорее наугад', 3: '50 на 50', 4: 'почти точно', 5: 'точно знаю' };
 export const confLevel = v => ({ guess: 1, unsure: 3, sure: 5 })[v] ?? (v >= 1 && v <= 5 ? Number(v) : null);
 const answered = v => v != null && (Array.isArray(v) ? v.length > 0 : typeof v === 'object' ? Object.values(v).some(x => x != null && String(x).trim() !== '' && !(typeof x === 'object' && !Object.keys(x).length)) : String(v).trim() !== '');
 
@@ -138,29 +139,40 @@ export function extras(b, ctx) {
   return wrap.childElementCount ? wrap : null;
 }
 
-// Confidence scale: appears once the task has an answer. In single choice it sits
-// inside the picked option; elsewhere at the bottom of the card.
+// Confidence 1–5: five growing pixel dots, a click on a dot sets the level, the word after them says it.
+// Appears once the task has an answer: in single choice inside the picked option, elsewhere under the card.
+// The word has a fixed width so the dots never move when it changes.
 export function attachConf(card, b, ctx) {
   const key = `${b.id}:conf`;
   const row = el('div', 'conf');
-  row.append(el('span', 'conf-l', 'Уверенность'));
-  const steps = [1, 2, 3, 4, 5].map(n => {
-    const s = el('button', 'conf-step', String(n)); s.type = 'button'; s.disabled = ctx.readonly; s.title = CONF[n];
-    s.onclick = e => { e.preventDefault(); e.stopPropagation(); ctx.set(key, confLevel(ctx.get(key)) === n ? null : n); paint(); };
-    row.append(s); return s;
-  });
+  const cv = el('canvas', 'px conf-dots');
+  cv.setAttribute('role', 'slider'); cv.setAttribute('aria-label', 'Насколько уверены'); cv.setAttribute('aria-valuemin', '1'); cv.setAttribute('aria-valuemax', '5');
+  cv.tabIndex = ctx.readonly ? -1 : 0;
   const word = el('span', 'conf-w');
-  row.append(word);
+  row.append(cv, word);
   const home = el('div', 'task-extras conf-home');
+  const set = n => { ctx.set(key, confLevel(ctx.get(key)) === n ? null : n); paint(); };
+  cv.onclick = e => {
+    e.preventDefault(); e.stopPropagation();
+    if (ctx.readonly) return;
+    const x = e.offsetX / pOf(cv), spans = dots(document.createElement('canvas'), 0);
+    set(spans.findIndex(([a, z]) => x >= a && x < z) + 1 || 5);
+  };
+  cv.onkeydown = e => {
+    if (ctx.readonly) return;
+    const v = confLevel(ctx.get(key)) || 0, d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (d) { e.preventDefault(); ctx.set(key, Math.min(5, Math.max(1, v + d))); paint(); }
+  };
   function paint() {
     const v = confLevel(ctx.get(key));
-    steps.forEach((s, i) => s.classList.toggle('on', v != null && i < v));
-    word.textContent = v ? CONF[v] : 'отметьте 1–5';
+    word.textContent = v ? CONF[v] : 'уверены?';
+    cv.setAttribute('aria-valuenow', String(v || 0)); cv.setAttribute('aria-valuetext', v ? CONF[v] : 'не отмечено');
     const has = answered(ctx.get(b.id));
     row.hidden = !has;
     const spot = b.type === 'choice' && !b.multiple ? card.querySelector('.option:has(input:checked)') : null;
     (spot || home).append(row);
     home.hidden = !home.querySelector('.conf:not([hidden])');
+    ready.then(() => { dots(cv, v || 0); if (cv.isConnected) snap(row); });
   }
   card.append(home);
   // answers change through many controls: re-check after each interaction

@@ -3,13 +3,15 @@
 import { el, esc, renderMd, hash, armed } from './md.js';
 import { renderMaterial } from './blocks-material.js';
 import { renderTask, TASK_TYPES, normalizeBlock } from './blocks-task.js';
+import { confLevel } from './blocks-extra.js';
 import { initPalette, setPalette, hidePalette } from './palette.js';
 import { buildResult, buildForAi, download, buildZip, drawingsOf } from './export.js';
 import { parseReview, decorateTask, summaryView, importView } from './review.js';
 import { hasBridge, saveToFolder, fetchReview } from './bridge.js';
 import { fetchKey, keyToReview, SELF_MARKS } from './selfcheck.js';
 import { initNotepad, setPage as setNotepadPage } from './notepad.js';
-import { getLocalTest } from './store.js';
+import { getLocalTest, getLocalKey } from './store.js';
+import { recordReview, syncJournal } from './mistakes.js';
 import { disputeControl } from './dispute.js';
 import { copyText } from './copy.js';
 import { MathfieldElement } from '../vendor/mathlive/mathlive.min.mjs';
@@ -36,6 +38,8 @@ async function load() {
   test = JSON.parse(text);
   const contentHash = hash(text);
   storeKey = `testshell:${test.id}:${contentHash}`;
+  // the launcher lists shared tests by folder: remember which test id a folder holds, for its result strip
+  if (!local) try { const m = JSON.parse(localStorage.getItem('testshell:folders') || '{}'); m[pkg.split('/').pop()] = test.id; localStorage.setItem('testshell:folders', JSON.stringify(m)); } catch { /* storage full: no strip */ }
   state = JSON.parse(localStorage.getItem(storeKey) || 'null') ||
     { startedAt: Date.now(), current: 0, pages: {}, items: {}, contentHash };
   test.pages.forEach(p => { p.blocks = p.blocks.map(normalizeBlock); });
@@ -47,8 +51,19 @@ async function load() {
   window.testshell = { test, state, pkg, zip: () => buildZip(test, state, pkg), result: () => buildResult(test, state), forAi: () => buildForAi(test, buildResult(test, state)) };
 }
 
-let saveT = 0;
-function save() { clearTimeout(saveT); saveT = setTimeout(() => localStorage.setItem(storeKey, JSON.stringify(state)), 250); }
+let saveT = 0, saveWarned = false;
+// Write now. Called by the 250 ms debounce and on tab hide/close, where a pending timer would never fire.
+function flush() {
+  clearTimeout(saveT); saveT = 0;
+  if (!state) return;
+  try { localStorage.setItem(storeKey, JSON.stringify(state)); }
+  catch (e) {
+    if (saveWarned) return;
+    saveWarned = true;
+    notice('Браузеру не хватает места, последние ответы не сохранились. Удалите старые тесты на странице «Тесты» или сотрите лишние рисунки.');
+  }
+}
+function save() { clearTimeout(saveT); saveT = setTimeout(flush, 250); }
 
 function setItem(id, value, discrete) {
   const it = (state.items[id] ||= { changes: 0 });
@@ -63,7 +78,7 @@ function pageState(p) { return (state.pages[p.id] ||= {}); }
 
 function access(i) {
   const p = test.pages[i], gate = p.gate || 'free';
-  if (gate === 'after_review' && !state.review) return { locked: true, why: 'Эта страница откроется после разбора ИИ: выгрузите ответы, отдайте ИИ и загрузите его разбор на вкладке «Выгрузка для ИИ».' };
+  if (gate === 'after_review' && !state.review) return { locked: true, why: 'Эта страница откроется после разбора ИИ: выгрузите ответы, отдайте ИИ и загрузите его разбор на вкладке «Закончить».' };
   if (gate === 'after_submit' && i > 0) {
     const prev = test.pages[i - 1];
     if (!pageState(prev).submittedAt) return { locked: true, why: `Сначала сдайте страницу «${prev.title || prev.id}».` };
@@ -89,7 +104,7 @@ function nav() {
     b.onclick = () => show(i);
     box.append(b);
   });
-  const f = el('button', `tab finish${state.current === -1 ? ' on' : ''}`, state.review ? 'Разбор и выгрузка' : 'Выгрузка для ИИ');
+  const f = el('button', `tab finish${state.current === -1 ? ' on' : ''}`, state.review ? 'Итоги' : 'Закончить');
   f.onclick = () => show(-1);
   box.append(f);
   box.querySelector('.tab.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
@@ -164,8 +179,8 @@ function finish(main) {
   hidePalette();
   const res = buildResult(test, state);
   const md = buildForAi(test, res);
-  main.append(el('h2', null, state.review ? 'Разбор и выгрузка' : 'Выгрузка для ИИ'));
-  if (state.review) main.append(summaryView(test, state.review.data));
+  main.append(el('h2', null, state.review ? 'Итоги' : 'Закончить'));
+  if (state.review) main.append(summaryView(test, state.review.data, id => confLevel(state.items[`${id}:conf`]?.value)));
   if (!state.selfcheck) main.append(selfCheckView());
   if (bridge && !local) main.append(folderView());
   main.append(importView(text => {
@@ -173,7 +188,7 @@ function finish(main) {
     setTimeout(() => show(-1), 600);
     return warn;
   }, () => { delete state.review; save(); show(-1); }, !!state.review));
-  main.append(el('h3', null, 'Выгрузка ответов'));
+  main.append(el('h3', null, 'Или разобрать с ИИ'));
   main.append(el('p', null, `Ответов: <b>${res.totals.answered}</b> из ${res.totals.tasks}. Страниц сдано: <b>${res.totals.pages_submitted}</b> из ${res.totals.pages}.`));
   const unsub = test.pages.filter(p => !pageState(p).submittedAt && !access(test.pages.indexOf(p)).locked);
   if (unsub.length) main.append(el('p', 'hint', `Не сданы: ${unsub.map(p => esc(p.title || p.id)).join(', ')}. Выгрузить можно и так.`));
@@ -195,7 +210,7 @@ function finish(main) {
     zipB.disabled = false;
   };
   const reset = el('button', 'ghost danger', 'Стереть ответы');
-  reset.onclick = armed(reset, () => { localStorage.removeItem(storeKey); location.reload(); }, 'Стереть все ответы? Нажмите ещё раз');
+  reset.onclick = armed(reset, () => { clearTimeout(saveT); state = null; localStorage.removeItem(storeKey); location.reload(); }, 'Стереть все ответы? Нажмите ещё раз');
   bar.append(copy, dMd, zipB, reset);
   main.append(bar, el('h3', null, 'Что получит ИИ'), el('pre', 'for-ai', esc(md)));
 }
@@ -205,7 +220,7 @@ function selfMarks(id) {
   const box = el('div', 'self-marks', 'Засчитываю себе:');
   for (const [v, label] of SELF_MARKS) {
     const b = el('button', `ghost${it.verdict === v ? ' on' : ''}`, label);
-    b.onclick = () => { it.verdict = it.verdict === v ? it.auto : v; save(); show(state.current); };
+    b.onclick = () => { it.verdict = it.verdict === v ? it.auto : v; save(); journal(); show(state.current); };
     box.append(b);
   }
   return box;
@@ -213,10 +228,10 @@ function selfMarks(id) {
 
 function selfCheckView() {
   const box = el('section', 'block review-import');
-  box.append(el('h3', null, 'Проверить'));
-  box.append(el('p', null, 'Сразу здесь, без ИИ: закрытые задания отметятся сами, развёрнутые вы сверите с образцом и критериями. После проверки ответы <b>заблокируются</b>. Если задание кажется неверным — нажмите «i» рядом с его номером и напишите почему: это уйдёт ИИ в тексте выгрузки.'));
+  box.append(el('h3', null, 'Проверить себя'));
+  box.append(el('p', null, 'Задания с вариантами проверятся сами, развёрнутые сверите с образцом. После проверки ответы уже не изменить. Если задание кажется неверным — нажмите «i» рядом с его номером и напишите почему: это уйдёт ИИ в тексте выгрузки.'));
   const msg = el('span', 'hint', '');
-  const b = el('button', 'primary', 'Завершить и проверить');
+  const b = el('button', 'primary', 'Проверить');
   b.onclick = armed(b, async () => {
     b.disabled = true; msg.textContent = bridge ? 'Сохраняю ответы…' : 'Проверяю…';
     try {
@@ -225,6 +240,7 @@ function selfCheckView() {
       state.selfcheck = Date.now();
       state.review = { data: keyToReview(test, key, buildResult(test, state)), loadedAt: Date.now(), mtime: null };
       save();
+      journal(key);
       if (bridge && !local) saveToFolder(test, state, pkg).catch(() => {});
       show(-1);
     } catch (e) { msg.textContent = `Не вышло: ${e.message}`; b.disabled = false; }
@@ -239,7 +255,15 @@ function applyReview(text, mtime) {
   const { review, warn } = parseReview(text, test);
   state.review = { data: review, loadedAt: Date.now(), mtime };
   save();
+  journal();
   return warn;
+}
+
+// mistakes of a reviewed test go to the journal (js/mistakes.js); the key gives the idea tags
+function journal(key = null) {
+  try { recordReview(test, state.review.data, buildResult(test, state), key || (local ? getLocalKey(local) : null), state.review.data.self ? 'self' : 'ai',
+    local ? `shell.html?local=${encodeURIComponent(local)}` : `shell.html?pkg=${pkg}`); }
+  catch (e) { console.warn('mistake journal', e); }
 }
 
 async function autoSave() {
@@ -287,13 +311,15 @@ async function pollReview() {
   } });
 }
 
-document.addEventListener('visibilitychange', tickTime);
-window.addEventListener('pagehide', tickTime);
+// Phones may kill a hidden tab without pagehide, so flush on both.
+document.addEventListener('visibilitychange', () => { tickTime(); if (document.hidden) flush(); });
+window.addEventListener('pagehide', () => { tickTime(); flush(); });
 
 initPalette($('#palette'));
 initNotepad({ get: id => state.items[id]?.value, set: (id, v, discrete) => setItem(id, v, discrete) });
 load().then(async () => {
   bridge = await hasBridge();
+  if (bridge) syncJournal(); // mistake journal ↔ student/mistakes.json
   if (bridge) { pollReview(); setInterval(pollReview, 8000); }
 }).then(() => {
   const asked = Number(params.get('page')) - 1; // ?page=N opens page N (links, screenshots)

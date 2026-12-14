@@ -1,6 +1,7 @@
 // AI review (review.json, schema testshell-review/1): parse pasted text or a
 // file, show verdicts/comments on task cards, a summary on the export view.
 import { el, esc, renderMd, armed } from './md.js';
+import { cellSvg, verdictKind, heap, snap, ready, pOf } from './cells.js';
 
 export const VERDICT = {
   correct: ['Верно', 'v-ok'], partial: ['Частично', 'v-part'], wrong: ['Неверно', 'v-bad'], unanswered: ['Нет ответа', 'v-none'], self: ['Сверьте сами', 'v-self'],
@@ -59,78 +60,85 @@ export function decorateTask(card, b, rv) {
 
 // same list and order as TASK_TYPES in blocks-task.js, so cell numbers match «Задание N» on the cards
 const TASKS = ['choice', 'cloze', 'open', 'draw', 'order', 'match'];
-const COMB = [['correct', 'верно'], ['partial', 'частично'], ['wrong', 'неверно'], ['unanswered', 'без ответа'], ['self', 'сверить самому']];
+const COMB = [['ok', 'верно'], ['guess', 'верно, но наугад'], ['part', 'частично'], ['wrong', 'неверно'], ['none', 'без ответа'], ['self', 'сверить самому']];
+const LOST = ['wrong', 'none', 'part', 'self'];   // did not count: these rows come first
 
-// results: a list of tasks (number, result, start of the question) with a column of pixel comb cells beside it, one
-// per row. Cells are pointy-top 14x16 like tools/make_hexes.py (even 2px steps): dark outline, light wax wall,
-// a recessed core that fills with violet from the bottom by how well it went (score/max when the AI gave points).
-// Rows are 12 cell-pixels apart and every other cell sits 7 to the right, so the column interlocks like real comb.
-const ROWS = [[6, 7], [4, 9], [2, 11], ...Array(10).fill([0, 13]), [2, 11], [4, 9], [6, 7]];
-const HEX = new Set(ROWS.flatMap(([a, b], y) => Array.from({ length: b - a + 1 }, (_, i) => `${a + i},${y}`)));
-const has = (x, y) => HEX.has(`${x},${y}`);
-const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], N8 = [...N4, [1, 1], [-1, -1], [1, -1], [-1, 1]];
-const isEdge = (x, y) => N4.some(([dx, dy]) => !has(x + dx, y + dy));
-const KIND = {};
-for (const k of HEX) {
-  const [x, y] = k.split(',').map(Number);
-  KIND[k] = isEdge(x, y) ? 'edge' : N8.some(([dx, dy]) => has(x + dx, y + dy) && isEdge(x + dx, y + dy)) ? 'wall' : 'core';
-}
-const CORE_Y = Object.keys(KIND).filter(k => KIND[k] === 'core').map(k => +k.split(',')[1]);
-const TOP = Math.min(...CORE_Y), BOTTOM = Math.max(...CORE_Y);
-const HEX_PAL = { // outline, wall, empty core, filled core, glint, shade
-  fill: ['#4b2a9e', '#f3eefd', '#efe9fc', '#6a3fd1', '#9c7de8', '#5532b3'],
-  wrong: ['#b8a8dc', '#ffffff', '#ffffff'], unanswered: ['#e0d9ec', '#f5f2fa', '#f5f2fa'], self: ['#6a3fd1', '#ffffff', '#efe9fc'],
-};
-function pxCell(v, f, w) {
-  const [edge, wall, empty, full, glint, shade] = HEX_PAL[v] || HEX_PAL.fill;
-  const level = BOTTOM + 1 - Math.round((full ? f : 0) * (BOTTOM - TOP + 1)); // core rows >= level are filled
-  let r = '';
-  for (const [k, kind] of Object.entries(KIND)) {
-    const [x, y] = k.split(',').map(Number);
-    const c = kind === 'edge' ? edge : kind === 'wall' ? wall
-      : y < level ? empty : y === BOTTOM ? shade : y === level && x <= 5 ? glint : full;
-    r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`;
-  }
-  return `<svg viewBox="0 0 14 16" width="${w}" height="${w * 16 / 14}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+// old call sites (mistakes page): fill = confident, fill below 1 = partly, guess = right but guessed
+export function pxCell(v, f, w) {
+  const k = v === 'guess' ? 'guess' : v === 'wrong' ? 'wrong' : v === 'unanswered' ? 'none' : v === 'self' ? 'self'
+    : v === 'partial' || f < 1 ? 'part' : 'ok';
+  return cellSvg(k, w);
 }
 
 const plain = s => String(s || '').replace(/\$\$?[^$]*\$\$?/g, '…').replace(/\[\[[^\]]*\]\]/g, '___').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
 
-function combView(test, r) {
-  const list = el('ol', 'comb-list');
-  const seen = new Set();
-  let n = 0, row = 0;
+// results: a heap of comb cells, one per task in task order (task 1 bottom left), and below it the list,
+// tasks that did not count first. A click on a cell finds its row. conf(id) gives the confidence 1–5.
+function combView(test, r, conf) {
+  const rows = [];
+  let n = 0;
   for (const b of test.pages.flatMap(p => p.blocks)) {
     if (!TASKS.includes(b.type)) continue;
     n++;
     const it = r.items[b.id];
     if (!it) continue;
     const v = VERDICT[it.verdict] ? it.verdict : 'unanswered';
-    seen.add(v);
-    let f = v === 'correct' ? 1 : v === 'partial' ? 0.5 : 0;
-    if (+it.max && v !== 'self') f = Math.max(0, Math.min(1, (+it.score || 0) / +it.max));
-    const li = el('li', `cl-row c-${v}${row++ % 2 ? ' odd' : ''}`);
-    li.append(el('span', 'cl-n', String(n)), el('span', 'cl-v', VERDICT[v][0]),
-      el('span', 'cl-q', esc(plain(b.prompt || b.md || b.title).slice(0, 90))), el('span', 'cell', pxCell(v, f, 28)));
-    list.append(li);
+    rows.push({ n, b, v, k: verdictKind(v, conf?.(b.id)) });
   }
-  const legend = el('div', 'comb-legend');
-  legend.setAttribute('aria-hidden', 'true');
-  for (const [v, label] of COMB) if (seen.has(v)) legend.append(el('span', null, `${pxCell(v, v === 'correct' ? 1 : 0.5, 28)}${label}`));
   const wrap = el('div', 'comb-wrap');
-  wrap.append(list, legend);
-  return wrap;
+  const cv = el('canvas', 'px heap'); cv.dataset.p = rows.length > 55 ? 4 : 8;
+  const art = el('div', 'heap-box'); art.dataset.p = cv.dataset.p; art.append(cv);
+  const row = x => {
+    const li = el('li', `cl-row c-${x.k}`);
+    li.id = `cl-${x.n}`;
+    li.append(el('span', 'cl-n', String(x.n)), el('span', 'cl-q', esc(plain(x.b.prompt || x.b.md || x.b.title).slice(0, 90))),
+      el('span', 'tag', COMB.find(c => c[0] === x.k)[1]));
+    return li;
+  };
+  const lost = rows.filter(x => LOST.includes(x.k)), rest = rows.filter(x => !LOST.includes(x.k));
+  const list = el('ol', 'comb-list');
+  lost.forEach(x => list.append(row(x)));
+  wrap.append(art);
+  if (lost.length) wrap.append(el('h4', null, 'Не засчитано'), list);
+  if (rest.length) {
+    const more = el('details', 'comb-more');
+    more.append(el('summary', null, lost.length ? `Остальные ${rest.length}` : `Все ${rest.length}`));
+    const ol = el('ol', 'comb-list'); rest.forEach(x => ol.append(row(x))); more.append(ol);
+    wrap.append(more);
+  }
+  const paint = () => ready.then(() => { cv._boxes = heap(cv, rows.map(x => x.k)); snap(document); });
+  requestAnimationFrame(paint);
+  addEventListener('resize', () => cv.isConnected && snap(document));
+  cv.onclick = e => {
+    const k = pOf(cv), x = e.offsetX / k, y = e.offsetY / k;
+    const hit = cv._boxes?.find(([bx, by]) => x >= bx && x < bx + 7 && y >= by && y < by + 8);
+    const li = hit && wrap.querySelector(`#cl-${rows[hit[2]].n}`);
+    if (!li) return;
+    li.closest('details')?.setAttribute('open', '');
+    li.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    li.classList.add('flash'); setTimeout(() => li.classList.remove('flash'), 1200);
+  };
+  return { wrap, rows };
 }
 
-export function summaryView(test, r) {
+export function summaryView(test, r, conf) {
   const box = el('section', 'block review-summary');
   const items = Object.values(r.items);
   const score = items.reduce((s, i) => s + (+i.score || 0), 0);
   const max = items.reduce((s, i) => s + (+i.max || 0), 0);
-  const count = k => items.filter(i => i.verdict === k).length;
-  box.append(el('h3', null, r.self ? 'Сверка с ответами' : 'Разбор от ИИ'));
-  box.append(combView(test, r));
-  box.append(el('p', 'review-total', `${max ? `<b>${score} из ${max}</b> баллов, ` : ''}верно ${count('correct')}, частично ${count('partial')}, неверно ${count('wrong')}, без ответа ${count('unanswered')}${count('self') ? `, сверить самому ${count('self')}` : ''}`));
+  const { wrap, rows } = combView(test, r, conf);
+  const c = k => rows.filter(x => x.k === k).length;
+  const sub = [c('part') && `${c('part')} частично`, c('guess') && `${c('guess')} наугад`, c('wrong') && `${c('wrong')} неверно`,
+    c('none') && `${c('none')} без ответа`, c('self') && `${c('self')} сверить с образцом`].filter(Boolean).join(', ');
+  const head = el('div', 'sum-head');
+  const txt = el('div');
+  txt.append(el('p', 'sum-kind', r.self ? 'Сверка с ответами' : 'Разбор от ИИ'),
+    el('h3', 'sum-score', max ? `${score} из ${max}` : `${c('ok') + c('guess')} из ${rows.length}`),
+    el('p', 'hint', [max ? `верно ${c('ok') + c('guess')} из ${rows.length}` : '', sub].filter(Boolean).join(', ') || 'всё верно и уверенно'));
+  const go = el('a', 'btn', 'Повторить ошибки'); go.href = 'mistakes.html';
+  if (c('wrong') + c('part') + c('guess') + c('none')) txt.append(go);
+  head.append(txt, wrap.firstChild);
+  box.append(head, wrap);
   if (r.summary) box.append(el('div', 'md', renderMd(r.summary)));
   const list = (title, arr) => {
     if (!arr?.length) return;

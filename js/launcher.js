@@ -3,10 +3,13 @@
 // Static host (GitHub Pages): the test is kept in this browser (js/store.js), public packages come from
 // packages/index.json. Under tools/serve.py the parsed test is written to packages/ (POST /api/store).
 import { importReply as parseReply } from './importer.js';
-import { saveLocal, listLocal, hasLocal, removeLocal } from './store.js';
+import { saveLocal, listLocal, hasLocal, removeLocal, KEEP } from './store.js';
 import { hasBridge } from './bridge.js';
 import { copyText } from './copy.js';
 import { buildPrompt, partsFor } from './prompt.js';
+import { loadJournal, tagList } from './mistakes.js';
+import { cellSvg, shareStrip, strip, verdictKind, homeArt, beeFly, snap, ready } from './cells.js';
+import { confLevel } from './blocks-extra.js';
 
 export { buildPrompt, partsFor };  // tests/unit.js imports them from here
 
@@ -45,10 +48,10 @@ async function copyPrompt() {
   if (!$('topic').value.trim()) { st.textContent = 'Сначала напишите тему.'; $('topic').focus(); return; }
   if (promptText === null) {
     const r = await fetch(PROMPT_FILE).catch(() => null);
-    if (!r?.ok) { st.textContent = 'Промт не загрузился. Обновите страницу.'; return; }
+    if (!r?.ok) { st.textContent = 'Запрос не загрузился. Обновите страницу.'; return; }
     promptText = await r.text();
   }
-  const text = buildPrompt(promptText, settings());
+  const text = buildPrompt(promptText, { ...settings(), ideas: tagList(loadJournal()).slice(0, 40).map(t => t.tag) });
   copy(text, st, `Скопировано (${Math.round(text.length / 100) / 10} тыс. знаков). Вставьте в чат с ИИ.`);
 }
 
@@ -79,7 +82,7 @@ export async function addTest(text, name, { model = '?', topic = '?', overwrite 
     return { ...r, ok: false, exists: true, errors: [`тест «${name}» уже есть. Выберите другое название${RESERVED.has(name) ? '' : ' или разрешите замену'}`] };
   }
   if (r.ok) {
-    saveLocal(r.test, r.key, { model, topic });
+    r.removed = saveLocal(r.test, r.key, { model, topic });
     r.link = `shell.html?local=${encodeURIComponent(name)}`;
   }
   return r;
@@ -98,6 +101,7 @@ async function importReply() {
   let html = '';
   if (r.ok) {
     html += `<p class="ok">Тест добавлен: заданий ${r.tasks}. <a href="${esc(r.link)}">Пройти →</a></p>`;
+    if (r.removed?.length) html += `<p class="hint">Чтобы хватило места, удалён старый тест: ${r.removed.map(t => `«${esc(t)}»`).join(', ')}. Его ошибки остались в «Мои ошибки».</p>`;
   } else if (r.exists) {
     html += `<p class="bad">${esc(r.errors[0])}</p>`;
   } else {
@@ -121,7 +125,27 @@ async function importReply() {
   loadList();
 }
 
-const tag = p => (p.reviewed ? '<span class="tag done">разобран</span>' : p.answered ? '<span class="tag">ответы сохранены</span>' : '');
+const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
+
+// cells of a checked test: one per task from its saved review (answers live under testshell:<id>:<hash>)
+function cellsOf(id) {
+  try { id = JSON.parse(localStorage.getItem('testshell:folders') || '{}')[id] || id; } catch { /* keep the folder name */ }
+  for (const k of Object.keys(localStorage)) {
+    if (!k.startsWith(`testshell:${id}:`)) continue;
+    let s; try { s = JSON.parse(localStorage.getItem(k) || 'null'); } catch { continue; }
+    const items = s?.review?.data?.items;
+    if (items) return Object.entries(items).map(([tid, it]) => verdictKind(it.verdict, confLevel(s.items?.[`${tid}:conf`]?.value)));
+  }
+  return null;
+}
+
+function row(p, href, meta, extra = '') {
+  const ks = cellsOf(p.id), right = ks ? ks.filter(k => k === 'ok' || k === 'guess').length : 0;
+  const m = ks ? `${right} из ${ks.length}` : meta;
+  return `<div class="pk"><div><a class="title" href="${href}">${esc(p.title)}</a><span class="meta">${esc(m)}</span></div>` +
+    (ks ? `<canvas class="px" data-share="${ks.join(',')}"></canvas>` : '<span></span>') +
+    `<span class="pk-act">${ks ? `<a href="${href}">Итоги</a>` : p.answered ? `<a href="${href}">Продолжить</a>` : ''}${extra}</span></div>`;
+}
 
 async function loadList() {
   const box = $('list');
@@ -133,13 +157,11 @@ async function loadList() {
   } catch { /* offline file: only local tests */ }
   const local = bridge ? [] : listLocal();
   box.innerHTML = [
-    ...local.map(p => `<div class="pk"><a class="title" href="shell.html?local=${encodeURIComponent(p.id)}">${esc(p.title)}</a>` +
-      `<span class="meta">${esc(p.id)}, заданий ${p.tasks}${p.model && p.model !== '?' ? `, ${esc(p.model)}` : ''}</span>` +
-      `<button class="ghost small" data-del="${esc(p.id)}">удалить</button></div>`),
-    ...shared.map(p => `<div class="pk"><a class="title" href="shell.html?pkg=packages/${encodeURIComponent(p.id)}">${esc(p.title)}</a>` +
-      `<span class="meta">${esc(p.id)}, заданий ${p.tasks}${p.sample ? ', образец' : ''}</span>${tag(p)}</div>`),
+    ...local.map(p => row(p, `shell.html?local=${encodeURIComponent(p.id)}`, `заданий ${p.tasks}${p.model && p.model !== '?' ? ` · ${p.model}` : ''}`,
+      `<button class="ghost small" data-del="${esc(p.id)}">удалить</button>`)),
+    ...shared.map(p => row(p, `shell.html?pkg=packages/${encodeURIComponent(p.id)}`, `заданий ${p.tasks}${p.sample ? ' · образец' : ''}`)),
   ].join('') || '<p class="hint">Пока нет тестов.</p>';
-  if (!bridge && local.length) box.insertAdjacentHTML('afterbegin', '<p class="hint">Ваши тесты хранятся только в этом браузере. На другом устройстве вставьте тот же ответ ИИ ещё раз.</p>');
+  if (!bridge && local.length) box.insertAdjacentHTML('beforeend', `<p class="hint">Хранятся последние ${KEEP} проверенных тестов, только в этом браузере.</p>`);
   box.querySelectorAll('[data-del]').forEach(b => {
     b.onclick = () => {
       if (b.dataset.armed) { removeLocal(b.dataset.del); loadList(); return; }
@@ -147,6 +169,50 @@ async function loadList() {
       b.textContent = 'удалить вместе с ответами? ещё раз';
     };
   });
+  mistakesTeaser();
+  drawArt();
+}
+
+// «Мои ошибки» beside the list: how many, in how many ideas, and their cells
+function mistakesTeaser() {
+  const j = loadJournal(), rec = j.records, n = rec.length;
+  $('mistLink').textContent = n ? `Мои ошибки (${n})` : 'Мои ошибки';
+  if (!n) return;
+  const ideas = tagList(j).length;
+  const ks = rec.map(r => (r.kind === 'guess' ? 'guess' : 'wrong'));
+  $('mistBox').innerHTML = `<p class="hint">${n} ${plural(n, 'ошибка', 'ошибки', 'ошибок')}${ideas ? ` в ${ideas} ${plural(ideas, 'теме', 'темах', 'темах')}` : ''}. ` +
+    'Из них соберём тест на повторение.</p>' +
+    `<canvas class="px" data-share="${ks.join(',')}"></canvas><p><a class="btn" href="mistakes.html">Открыть ошибки</a></p>`;
+}
+
+function drawArt() {
+  ready.then(() => {
+    document.querySelectorAll('canvas[data-art="home"]').forEach(homeArt);
+    document.querySelectorAll('canvas[data-art="bee"]').forEach(beeFly);
+    document.querySelectorAll('canvas[data-share]').forEach(cv => shareStrip(cv, cv.dataset.share.split(',')));
+    snap();
+  });
+}
+
+// the topic field shows example topics, typed and erased one after another; «О чём тест?» once focused
+const TOPICS = ['кинематика', 'реформы 1860-х', 'квадратные уравнения', 'Present Perfect', 'строение клетки',
+  'причастный оборот', 'закон Ома', 'Смутное время', 'логарифмы', 'химические связи', 'климат России',
+  'производная', 'фотосинтез', 'тригонометрия', 'НН в суффиксах', 'законы Менделя', 'электролиз', 'векторы',
+  'спрос и предложение', 'Серебряный век', 'неравенства с модулем', 'Пётр I', 'кислоты и основания'];
+function carousel(inp) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { inp.placeholder = TOPICS[0]; return; }
+  let i = 0, ch = 0, back = false;
+  const tick = () => {
+    if (document.activeElement === inp || inp.value) { inp.placeholder = 'О чём тест?'; ch = 0; back = false; return setTimeout(tick, 400); }
+    ch += back ? -1 : 1;
+    if (back && ch < 1) { back = false; i++; ch = 1; }
+    const cur = TOPICS[i % TOPICS.length];
+    inp.placeholder = cur.slice(0, Math.max(ch, 1));
+    let wait = back ? 25 : 60;
+    if (!back && ch >= cur.length) { back = true; wait = 1800; }
+    setTimeout(tick, wait);
+  };
+  tick();
 }
 
 // the level picker is a radio group of honeycomb cells (#level is its fieldset; change bubbles up to it)
@@ -176,5 +242,10 @@ if (typeof document !== 'undefined' && $('copyPrompt')) {
   $('topic').addEventListener('input', () => { if (!$('name').dataset.touched) $('name').value = slug($('topic').value); });
   $('name').addEventListener('input', () => { $('name').dataset.touched = '1'; });
   levelHint();
+  // level picker: its difficulty as filled cells
+  document.querySelectorAll('.lv .comb').forEach(c => { c.innerHTML = [...c.children].map(i => cellSvg(i.classList.contains('e') ? 'none' : 'ok', 28)).join(''); });
+  carousel($('topic'));
+  $('topic').addEventListener('keydown', e => { if (e.key === 'Enter') copyPrompt(); });
+  addEventListener('resize', () => snap());
   loadList();
 }

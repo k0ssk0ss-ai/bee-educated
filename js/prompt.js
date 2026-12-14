@@ -20,6 +20,9 @@ export function buildPrompt(base, s) {
   const line = `НАСТРОЙКИ: страниц ${s.pages}; заданий ${s.tasks}; уровень — ${s.level}; ` +
     `сложных заданий — ${s.hard}; сюжет — ${s.plot}; предмет — ${SUBJECTS[s.subject] || 'любой'}.`;
   const out = SETTINGS_LINE.test(base) ? base.replace(SETTINGS_LINE, line) : `${base.trimEnd()}\n\n${line}\n`;
+  // the student's idea tags from js/mistakes.js: the AI reuses them, so one thought keeps one tag across tests
+  const tags = (s.ideas || []).filter(Boolean);
+  const ideas = tags.length ? `\nМЕТКИ УЧЕНИКА (если задание проверяет ту же мысль, ставь "idea" ровно так): ${tags.join('; ')}.\n` : '';
   // topic and settings open the prompt (every rule is read knowing the topic) and are repeated at the end
-  return `ТЕМА: ${s.topic.trim()}\n${line}\n\n${out.trimEnd()}\n${s.topic.trim()}\n`;
+  return `ТЕМА: ${s.topic.trim()}\n${line}\n\n${out.trimEnd()}\n${ideas}${s.topic.trim()}\n`;
 }

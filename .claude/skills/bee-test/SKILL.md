@@ -19,6 +19,7 @@ of checks. Talk to the student in Russian.
    Subject `any|math|chem|bio|hist|soc|lit|lang`, pages 2–10 (5), tasks 5–40 (14),
    level `базовый|экзамен|олимпиадный` (экзамен), hard tasks (3), plot `нет|лёгкая рамка|сквозной`.
 2. **Context.** Read `student/notes.md` if it exists (what the student confuses, past disputes, wishes).
+   `tools/prompt.py` adds the idea tags from `student/mistakes.json` by itself, so repeated ideas keep their tag.
    If the student points to a file (конспект, учебник, слайды), build the test on it and say so in the topic.
 3. **Prompt.** `python tools/prompt.py --topic "<тема; что пройдено; зачем>" --subject … --level …` →
    follow the printed prompt exactly as a chat would: plan table, then one ```json block. Save the reply
@@ -50,7 +51,9 @@ of checks. Talk to the student in Russian.
 
 ## 3. «Повтори ошибки» / re-test
 
-Missed items and confident errors → `packages/<id>-r1` with the same ideas in new wording, plus 20–30 % of
+Source: `student/mistakes.json` (the browser journal, synced while `serve.py` runs; `kind` confident > wrong > guess,
+`idea` groups them across tests), plus the results of the last test. Before building, merge tags that name one
+idea: edit `merges` (`{"old tag": "common tag"}`), never the records. Missed items and confident errors → `packages/<id>-r1` with the same ideas in new wording, plus 20–30 % of
 earlier items; date it by `AI_GUIDE.md` §7 (exam in a week → 1–2 days; in a month → ~1 week). Same steps as §1.
 
 ## Only when asked

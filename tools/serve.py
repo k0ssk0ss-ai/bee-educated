@@ -15,6 +15,9 @@ Launcher (index.html):
     GET  /api/packages         -> [{id, title, tasks, answered, reviewed}] (never anything from keys/)
     POST /api/import           body JSON {text, name, model, topic, overwrite} -> import_chat.import_reply() result
     POST /api/store            body JSON {test, key, notes, name, model, topic, overwrite} -> import_chat.store() (parsed by js/importer.js)
+Mistake journal (js/mistakes.js), so an agent can read it and merge idea tags by editing the file:
+    GET  /api/mistakes         -> student/mistakes.json, {records: [], merges: {}} if none
+    PUT  /api/mistakes         body JSON {records, merges} -> student/mistakes.json
 """
 import argparse
 import http.server
@@ -153,7 +156,34 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.json(200, json.loads(k.read_text(encoding='utf-8')))
         if url.path == '/api/packages':
             return self.json(200, self.packages())
+        if url.path == '/api/mistakes':
+            f = self.root / 'student' / 'mistakes.json'
+            if not f.is_file():
+                return self.json(200, {'records': [], 'merges': {}})
+            try:
+                return self.json(200, json.loads(f.read_text(encoding='utf-8')))
+            except ValueError:
+                return self.json(500, {'error': 'student/mistakes.json не читается'})
         self.json(404, {'error': 'unknown api'})
+
+    def do_PUT(self):
+        url = urllib.parse.urlsplit(self.path)
+        if url.path != '/api/mistakes':
+            return self.json(404, {'error': 'unknown api'})
+        if self.headers.get('Content-Type') != 'application/json' or not self.same_origin():
+            return self.json(403, {'error': 'forbidden'})
+        n = int(self.headers.get('Content-Length') or 0)
+        if not 0 < n <= MAX_UPLOAD:
+            return self.json(413, {'error': 'too large or empty'})
+        try:
+            j = json.loads(self.rfile.read(n))
+            assert isinstance(j.get('records'), list) and isinstance(j.get('merges'), dict)
+        except (ValueError, AssertionError, AttributeError):
+            return self.json(400, {'error': 'expected {records: [], merges: {}}'})
+        d = self.root / 'student'
+        d.mkdir(exist_ok=True)
+        (d / 'mistakes.json').write_text(json.dumps(j, ensure_ascii=False, indent=1), encoding='utf-8')
+        self.json(200, {'ok': True, 'records': len(j['records'])})
 
     def packages(self):
         out = []
